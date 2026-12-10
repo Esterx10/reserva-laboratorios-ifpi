@@ -34,14 +34,22 @@
       --accent-primary-text: #ffffff;
       --accent-soft: #e8f5e9;
 
-      /* Estados: Disponível (Verde) e Reservado (Vermelho/Terracota) */
+      /* Estados: Disponível (Verde), Pendente de Autorização (Âmbar Escuro) e Reservado (Vermelho/Terracota) */
       --status-avail-bg: #dcfce7;
       --status-avail-text: #14532d;
       --status-avail-border: #1b5e20;
 
-      --status-res-bg: #ffedd5;
-      --status-res-text: #9a3412;
-      --status-res-border: #c2410c;
+      --status-pend-bg: #fef3c7;
+      --status-pend-text: #78350f;
+      --status-pend-border: #b45309;
+
+      --status-res-bg: #fee2e2;
+      --status-res-text: #991b1b;
+      --status-res-border: #b91c1c;
+
+      --alert-error-bg: #fef2f2;
+      --alert-error-text: #7f1d1d;
+      --alert-error-border: #b91c1c;
 
       --focus-ring: #1b5e20;
       --focus-ring-on-dark: #facc15;
@@ -83,9 +91,17 @@
       --status-avail-text: #7dff9b;
       --status-avail-border: #7dff9b;
 
+      --status-pend-bg: #000000;
+      --status-pend-text: #fde047;
+      --status-pend-border: #fde047;
+
       --status-res-bg: #000000;
       --status-res-text: #ff9e9e;
       --status-res-border: #ff9e9e;
+
+      --alert-error-bg: #000000;
+      --alert-error-text: #ff9e9e;
+      --alert-error-border: #ff9e9e;
 
       --focus-ring: #ffff00;
       --focus-ring-on-dark: #ffff00;
@@ -428,6 +444,12 @@
       color: var(--text-primary);
     }
 
+    .schedule-panel__meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
     .schedule-summary {
       display: flex;
       flex-wrap: wrap;
@@ -451,10 +473,129 @@
       border-color: var(--status-avail-border);
     }
 
+    .summary-pill--pending {
+      background-color: var(--status-pend-bg);
+      color: var(--status-pend-text);
+      border-color: var(--status-pend-border);
+    }
+
     .summary-pill--reserved {
       background-color: var(--status-res-bg);
       color: var(--status-res-text);
       border-color: var(--status-res-border);
+    }
+
+    .btn-simulate-conflict {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4375rem;
+      min-width: max(44px, 2.75rem);
+      min-height: max(44px, 2.75rem);
+      padding: 0.5rem 0.875rem;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--status-pend-text);
+      background-color: var(--status-pend-bg);
+      border: 1.5px solid var(--status-pend-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-simulate-conflict:hover {
+      background-color: #fde68a;
+      border-color: var(--status-pend-text);
+    }
+
+    html.high-contrast .btn-simulate-conflict:hover {
+      background-color: #fde047;
+      color: #000000;
+    }
+
+    /* Alerta assertivo de conflito / duplicidade */
+    .conflict-alert {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.875rem;
+      margin: 1rem 1rem 0;
+      padding: 0.9375rem 1rem;
+      color: var(--alert-error-text);
+      background-color: var(--alert-error-bg);
+      border: 2px solid var(--alert-error-border);
+      border-left-width: 7px;
+      border-radius: var(--radius-md);
+    }
+
+    .conflict-alert[hidden] {
+      display: none;
+    }
+
+    .conflict-alert:focus {
+      outline: none;
+    }
+
+    .conflict-alert:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .conflict-alert__main {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.625rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .conflict-alert__icon {
+      flex-shrink: 0;
+      margin-top: 0.125rem;
+      color: var(--alert-error-border);
+    }
+
+    .conflict-alert__content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .conflict-alert__title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .conflict-alert__detail {
+      margin: 0.25rem 0 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .conflict-alert__close {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: max(44px, 2.75rem);
+      min-height: max(44px, 2.75rem);
+      padding: 0.375rem;
+      color: var(--alert-error-text);
+      background-color: transparent;
+      border: 1.5px solid var(--alert-error-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .conflict-alert__close:hover {
+      background-color: var(--alert-error-border);
+      color: #ffffff;
+    }
+
+    html.high-contrast .conflict-alert__close:hover {
+      color: #000000;
     }
 
     /* Conteúdo dos Turnos e Grid de Cards */
@@ -518,6 +659,10 @@
       border-left-color: var(--status-avail-border);
     }
 
+    .slot-card--pending {
+      border-left-color: var(--status-pend-border);
+    }
+
     .slot-card--reserved {
       border-left-color: var(--status-res-border);
     }
@@ -568,6 +713,12 @@
       background-color: var(--status-avail-bg);
       color: var(--status-avail-text);
       border-color: var(--status-avail-border);
+    }
+
+    .status-badge--pending {
+      background-color: var(--status-pend-bg);
+      color: var(--status-pend-text);
+      border-color: var(--status-pend-border);
     }
 
     .status-badge--reserved {
@@ -1154,6 +1305,10 @@
         padding: 1.5rem;
       }
 
+      .conflict-alert {
+        margin: 1.25rem 1.5rem 0;
+      }
+
       .cards-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1rem;
@@ -1282,10 +1437,42 @@
         aria-labelledby="tab-lab-1"
       >
         <div class="schedule-panel__header">
-          <h2 id="titulo-agenda" class="schedule-panel__title">Laboratório 01 — Grade Horária Diária</h2>
-          <div id="resumo-agenda" class="schedule-summary" aria-label="Resumo de ocupação do laboratório">
-            <!-- Resumo preenchido dinamicamente -->
+          <div class="schedule-panel__meta">
+            <h2 id="titulo-agenda" class="schedule-panel__title">Laboratório 01 — Grade Horária Diária</h2>
+            <div id="resumo-agenda" class="schedule-summary" aria-label="Resumo de ocupação do laboratório">
+              <!-- Resumo preenchido dinamicamente -->
+            </div>
           </div>
+
+          <button type="button" id="btn-simular-conflito" class="btn-simulate-conflict">
+            <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Simular Tentativa de Conflito</span>
+          </button>
+        </div>
+
+        <div id="conflict-alert" class="conflict-alert" tabindex="-1" hidden>
+          <div class="conflict-alert__main">
+            <span class="conflict-alert__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </span>
+            <div id="conflict-alert-live" class="conflict-alert__content" role="alert" aria-live="assertive" aria-atomic="true">
+              <p id="conflict-alert-msg" class="conflict-alert__title"></p>
+              <p id="conflict-alert-detail" class="conflict-alert__detail"></p>
+            </div>
+          </div>
+          <button type="button" id="btn-fechar-conflito" class="conflict-alert__close" aria-label="Fechar alerta de conflito">
+            <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
 
         <div id="grade-horaria-turnos" class="schedule-shifts">
@@ -1309,7 +1496,7 @@
       <div>
         <h2 id="modal-reserva-titulo" class="reserve-dialog__title">Registrar Reserva de Horário</h2>
         <p id="modal-reserva-desc" class="reserve-dialog__subtitle">
-          Preencha os dados obrigatórios para confirmar a reserva.
+          Preencha os dados obrigatórios para enviar a solicitação de reserva.
         </p>
       </div>
       <button
@@ -1516,9 +1703,9 @@
             },
             {
               slotId: "slot-3",
-              status: "Disponível",
-              subject: "",
-              professor: ""
+              status: "Pendente de Autorização",
+              subject: "Computação em Nuvem",
+              professor: "Profa. Beatriz Oliveira Santos"
             },
             {
               slotId: "slot-4",
@@ -1588,9 +1775,9 @@
             },
             {
               slotId: "slot-3",
-              status: "Disponível",
-              subject: "",
-              professor: ""
+              status: "Pendente de Autorização",
+              subject: "Computação em Nuvem",
+              professor: "Profa. Beatriz Oliveira Santos"
             },
             {
               slotId: "slot-4",
@@ -1663,6 +1850,12 @@
         scheduleTitle: document.getElementById("titulo-agenda"),
         scheduleSummary: document.getElementById("resumo-agenda"),
         scheduleShifts: document.getElementById("grade-horaria-turnos"),
+        btnSimulateConflict: document.getElementById("btn-simular-conflito"),
+        conflictAlert: document.getElementById("conflict-alert"),
+        conflictAlertLive: document.getElementById("conflict-alert-live"),
+        conflictAlertMsg: document.getElementById("conflict-alert-msg"),
+        conflictAlertDetail: document.getElementById("conflict-alert-detail"),
+        btnCloseConflictAlert: document.getElementById("btn-fechar-conflito"),
         liveFeedback: document.getElementById("live-feedback"),
         toastRegion: document.getElementById("toast-region"),
         reserveDialog: document.getElementById("modal-reserva"),
@@ -1743,6 +1936,10 @@
           summary.availableCount === 1
             ? "1 horário disponível"
             : summary.availableCount + " horários disponíveis";
+        const pendLabel =
+          summary.pendingCount === 1
+            ? "1 pendente de autorização"
+            : summary.pendingCount + " pendentes de autorização";
         const resLabel =
           summary.reservedCount === 1
             ? "1 reservado"
@@ -1753,10 +1950,36 @@
           summary.labName +
           ": " +
           availLabel +
+          ", " +
+          pendLabel +
           " e " +
           resLabel +
           "."
         );
+      }
+
+      // Alerta assertivo de conflito / duplicidade
+      function showConflictAlert(detailText, shouldFocusAlert) {
+        const conflictMsg =
+          "Conflito detectado: este laboratório já possui uma solicitação pendente ou está reservado neste horário.";
+
+        dom.conflictAlertMsg.textContent = "";
+        dom.conflictAlertDetail.textContent = "";
+        dom.conflictAlert.hidden = false;
+
+        window.requestAnimationFrame(function () {
+          dom.conflictAlertMsg.textContent = conflictMsg;
+          dom.conflictAlertDetail.textContent = detailText || "";
+          if (shouldFocusAlert) {
+            dom.conflictAlert.focus();
+          }
+        });
+      }
+
+      function hideConflictAlert() {
+        dom.conflictAlert.hidden = true;
+        dom.conflictAlertMsg.textContent = "";
+        dom.conflictAlertDetail.textContent = "";
       }
 
       // Toast visual acessível (aria-live="polite")
@@ -1776,7 +1999,7 @@
         const iconWrap = document.createElement("span");
         iconWrap.className = "toast-item__icon";
         iconWrap.setAttribute("aria-hidden", "true");
-        iconWrap.appendChild(isNeutral ? createAlertSvg() : createStatusSvg(true));
+        iconWrap.appendChild(isNeutral ? createAlertSvg() : createStatusSvg("Disponível"));
 
         const text = document.createElement("p");
         text.className = "toast-item__message";
@@ -1918,10 +2141,10 @@
         return svg;
       }
 
-      function createStatusSvg(isAvailable) {
+      function createStatusSvg(status) {
         const svg = createSvgElement(15, 15, 2.25);
 
-        if (isAvailable) {
+        if (status === "Disponível") {
           const circle = document.createElementNS(SVG_NS, "circle");
           circle.setAttribute("cx", "12");
           circle.setAttribute("cy", "12");
@@ -1932,6 +2155,14 @@
 
           svg.appendChild(circle);
           svg.appendChild(check);
+        } else if (status === "Pendente de Autorização") {
+          // Ampulheta (Pendente de Autorização)
+          const hourglass = document.createElementNS(SVG_NS, "path");
+          hourglass.setAttribute(
+            "d",
+            "M5 2h14M5 22h14M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"
+          );
+          svg.appendChild(hourglass);
         } else {
           const rect = document.createElementNS(SVG_NS, "rect");
           rect.setAttribute("x", "4");
@@ -2014,6 +2245,7 @@
       function selectLab(labId, moveFocus) {
         if (activeLabId === labId) return;
         activeLabId = labId;
+        hideConflictAlert();
         renderLabTabs();
         const summary = renderSchedule();
 
@@ -2025,14 +2257,36 @@
         announce(formatLabSummaryAnnouncement(summary));
       }
 
+      // Configuração visual por estado
+      function getStatusMeta(status) {
+        if (status === "Disponível") {
+          return {
+            label: "Disponível",
+            cardClass: "slot-card--available",
+            badgeClass: "status-badge--available"
+          };
+        }
+        if (status === "Pendente de Autorização") {
+          return {
+            label: "Pendente de Autorização",
+            cardClass: "slot-card--pending",
+            badgeClass: "status-badge--pending"
+          };
+        }
+        return {
+          label: "Reservado",
+          cardClass: "slot-card--reserved",
+          badgeClass: "status-badge--reserved"
+        };
+      }
+
       // Criação de um Card de Horário
       function createSlotCard(timeDef, entry, lab) {
         const isAvailable = entry.status === "Disponível";
+        const statusMeta = getStatusMeta(entry.status);
 
         const li = document.createElement("li");
-        li.className =
-          "slot-card " +
-          (isAvailable ? "slot-card--available" : "slot-card--reserved");
+        li.className = "slot-card " + statusMeta.cardClass;
         li.dataset.slotId = timeDef.id;
         li.setAttribute("tabindex", "-1");
 
@@ -2055,13 +2309,11 @@
         timeGroup.appendChild(periodText);
 
         const badge = document.createElement("span");
-        badge.className =
-          "status-badge " +
-          (isAvailable ? "status-badge--available" : "status-badge--reserved");
-        badge.appendChild(createStatusSvg(isAvailable));
+        badge.className = "status-badge " + statusMeta.badgeClass;
+        badge.appendChild(createStatusSvg(statusMeta.label));
 
         const statusLabel = document.createElement("span");
-        statusLabel.textContent = isAvailable ? "Disponível" : "Reservado";
+        statusLabel.textContent = statusMeta.label;
         badge.appendChild(statusLabel);
 
         top.appendChild(timeGroup);
@@ -2179,6 +2431,7 @@
         dom.scheduleTitle.textContent = activeLab.name + " — Grade Horária Diária";
 
         let availableCount = 0;
+        let pendingCount = 0;
         let reservedCount = 0;
 
         dom.scheduleShifts.innerHTML = "";
@@ -2221,6 +2474,8 @@
 
             if (entry.status === "Disponível") {
               availableCount += 1;
+            } else if (entry.status === "Pendente de Autorização") {
+              pendingCount += 1;
             } else {
               reservedCount += 1;
             }
@@ -2238,7 +2493,7 @@
 
         const availPill = document.createElement("span");
         availPill.className = "summary-pill summary-pill--available";
-        availPill.appendChild(createStatusSvg(true));
+        availPill.appendChild(createStatusSvg("Disponível"));
         const availText = document.createElement("span");
         availText.textContent =
           availableCount === 1
@@ -2246,9 +2501,19 @@
             : availableCount + " Disponíveis";
         availPill.appendChild(availText);
 
+        const pendPill = document.createElement("span");
+        pendPill.className = "summary-pill summary-pill--pending";
+        pendPill.appendChild(createStatusSvg("Pendente de Autorização"));
+        const pendText = document.createElement("span");
+        pendText.textContent =
+          pendingCount === 1
+            ? "1 Pendente de Autorização"
+            : pendingCount + " Pendentes de Autorização";
+        pendPill.appendChild(pendText);
+
         const resPill = document.createElement("span");
         resPill.className = "summary-pill summary-pill--reserved";
-        resPill.appendChild(createStatusSvg(false));
+        resPill.appendChild(createStatusSvg("Reservado"));
         const resText = document.createElement("span");
         resText.textContent =
           reservedCount === 1
@@ -2257,11 +2522,13 @@
         resPill.appendChild(resText);
 
         dom.scheduleSummary.appendChild(availPill);
+        dom.scheduleSummary.appendChild(pendPill);
         dom.scheduleSummary.appendChild(resPill);
 
         return {
           labName: activeLab.name,
           availableCount: availableCount,
+          pendingCount: pendingCount,
           reservedCount: reservedCount
         };
       }
@@ -2352,6 +2619,129 @@
         }
       }
 
+      // Verificação de conflito / duplicidade antes de persistir no localStorage
+      function hasSlotConflict(status) {
+        return status === "Pendente de Autorização" || status === "Reservado";
+      }
+
+      function findTimeDefById(slotId) {
+        for (let i = 0; i < SHIFTS.length; i += 1) {
+          const match = SHIFTS[i].slots.find(function (slot) {
+            return slot.id === slotId;
+          });
+          if (match) return match;
+        }
+        return null;
+      }
+
+      function tryRegisterReservation(labId, slotId, professorValue, subjectValue) {
+        // Releitura sincronizada do armazenamento para evitar duplicidade por estado desatualizado
+        labsData = loadOrSeedScheduleData();
+
+        const targetLab = labsData.find(function (lab) {
+          return lab.id === labId;
+        });
+
+        if (!targetLab) {
+          return { ok: false, reason: "not_found" };
+        }
+
+        const targetSlot = targetLab.slots.find(function (slot) {
+          return slot.slotId === slotId;
+        });
+
+        if (targetSlot && hasSlotConflict(targetSlot.status)) {
+          return {
+            ok: false,
+            reason: "conflict",
+            labName: targetLab.name,
+            slot: targetSlot
+          };
+        }
+
+        if (targetSlot) {
+          targetSlot.status = "Pendente de Autorização";
+          targetSlot.professor = professorValue;
+          targetSlot.subject = subjectValue;
+        } else {
+          targetLab.slots.push({
+            slotId: slotId,
+            status: "Pendente de Autorização",
+            professor: professorValue,
+            subject: subjectValue
+          });
+        }
+
+        writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+        return {
+          ok: true,
+          labName: targetLab.name
+        };
+      }
+
+      function handleSimulateConflict() {
+        labsData = loadOrSeedScheduleData();
+
+        const currentLab =
+          labsData.find(function (lab) {
+            return lab.id === activeLabId;
+          }) || labsData[0];
+
+        let occupiedSlot = currentLab.slots.find(function (slot) {
+          return hasSlotConflict(slot.status);
+        });
+        let targetLab = currentLab;
+
+        if (!occupiedSlot) {
+          for (let i = 0; i < labsData.length; i += 1) {
+            const found = labsData[i].slots.find(function (slot) {
+              return hasSlotConflict(slot.status);
+            });
+            if (found) {
+              targetLab = labsData[i];
+              occupiedSlot = found;
+              break;
+            }
+          }
+        }
+
+        if (!occupiedSlot) {
+          showConflictAlert(
+            "Nenhum horário ocupado ou pendente no momento para simular conflito.",
+            false
+          );
+          return;
+        }
+
+        if (targetLab.id !== activeLabId) {
+          activeLabId = targetLab.id;
+          renderLabTabs();
+          renderSchedule();
+        }
+
+        const result = tryRegisterReservation(
+          targetLab.id,
+          occupiedSlot.slotId,
+          "Prof. Simulação",
+          "Teste de Conflito"
+        );
+
+        if (!result.ok && result.reason === "conflict") {
+          const timeDef = findTimeDefById(occupiedSlot.slotId);
+          const timeLabel = timeDef ? timeDef.time : occupiedSlot.slotId;
+          showConflictAlert(
+            "Horário bloqueado: " +
+              targetLab.name +
+              " (" +
+              timeLabel +
+              ") — Estado atual: " +
+              result.slot.status +
+              ".",
+            false
+          );
+        }
+      }
+
       function handleReserveSubmit(event) {
         event.preventDefault();
         if (!pendingReservation) return;
@@ -2388,38 +2778,38 @@
           return;
         }
 
-        const targetLab = labsData.find(function (lab) {
-          return lab.id === pendingReservation.labId;
-        });
-
-        if (!targetLab) {
-          closeReserveModal(true);
-          return;
-        }
-
-        const targetSlot = targetLab.slots.find(function (slot) {
-          return slot.slotId === pendingReservation.slotId;
-        });
-
-        if (targetSlot) {
-          targetSlot.status = "Reservado";
-          targetSlot.professor = professorValue;
-          targetSlot.subject = subjectValue;
-        } else {
-          targetLab.slots.push({
-            slotId: pendingReservation.slotId,
-            status: "Reservado",
-            professor: professorValue,
-            subject: subjectValue
-          });
-        }
-
-        writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
-
+        const reservedLabId = pendingReservation.labId;
         const reservedLabName = pendingReservation.labName;
         const reservedSlotId = pendingReservation.slotId;
         const reservedSlotTime = pendingReservation.slotTime;
 
+        const result = tryRegisterReservation(
+          reservedLabId,
+          reservedSlotId,
+          professorValue,
+          subjectValue
+        );
+
+        if (!result.ok) {
+          closeReserveModal(false);
+          lastFocusedTrigger = null;
+          renderSchedule();
+          if (result.reason === "conflict") {
+            showConflictAlert(
+              "Horário bloqueado: " +
+                reservedLabName +
+                " (" +
+                reservedSlotTime +
+                ") — Estado atual: " +
+                result.slot.status +
+                ".",
+              true
+            );
+          }
+          return;
+        }
+
+        hideConflictAlert();
         closeReserveModal(false);
         lastFocusedTrigger = null;
 
@@ -2433,7 +2823,7 @@
         }
 
         showToast(
-          "Reserva registrada: " +
+          "Solicitação registrada: " +
             reservedLabName +
             " (" +
             reservedSlotTime +
@@ -2441,7 +2831,7 @@
             subjectValue +
             ", " +
             professorValue +
-            "."
+            ". Estado: Pendente de Autorização."
         );
       }
 
@@ -2522,6 +2912,7 @@
         const cancelledSlotId = pendingCancellation.slotId;
         const cancelledSlotTime = pendingCancellation.slotTime;
 
+        hideConflictAlert();
         closeCancelModal(false);
         lastFocusedCancelTrigger = null;
 
@@ -2595,6 +2986,7 @@
       function handleRestoreInitialData() {
         labsData = cloneInitialData();
         writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+        hideConflictAlert();
         renderLabTabs();
         const summary = renderSchedule();
         announce(
@@ -2625,6 +3017,11 @@
           applyHighContrast(!isHighContrast, true);
         });
         dom.btnRestoreData.addEventListener("click", handleRestoreInitialData);
+        dom.btnSimulateConflict.addEventListener("click", handleSimulateConflict);
+        dom.btnCloseConflictAlert.addEventListener("click", function () {
+          hideConflictAlert();
+          dom.btnSimulateConflict.focus();
+        });
 
         dom.reserveForm.addEventListener("submit", handleReserveSubmit);
         dom.btnCancelModal.addEventListener("click", function () {
