@@ -1,0 +1,1599 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEYS = {
+    schedule: "lab_schedule_data_v1",
+    profile: "lab_active_profile_v1",
+    fontScale: "lab_a11y_font_scale_v1",
+    highContrast: "lab_a11y_high_contrast_v1"
+  };
+
+  const FONT_LIMITS = {
+    min: 80,
+    max: 150,
+    step: 10,
+    defaultScale: 100
+  };
+
+  const SHIFTS = [
+    {
+      id: "manha",
+      title: "Turno da Manhã (07:00 às 12:20)",
+      slots: [
+        { id: "slot-1", time: "07:00 - 08:40", period: "1º Horário - Manhã" },
+        { id: "slot-2", time: "08:50 - 10:30", period: "2º Horário - Manhã" },
+        { id: "slot-3", time: "10:40 - 12:20", period: "3º Horário - Manhã" }
+      ]
+    },
+    {
+      id: "tarde",
+      title: "Turno da Tarde (13:30 às 17:20)",
+      slots: [
+        { id: "slot-4", time: "13:30 - 15:10", period: "1º Horário - Tarde" },
+        { id: "slot-5", time: "15:20 - 17:20", period: "2º Horário - Tarde" }
+      ]
+    }
+  ];
+
+  const INITIAL_LABS_DATA = [
+    {
+      id: "lab-1",
+      name: "Laboratório 01",
+      slots: [
+        {
+          slotId: "slot-1",
+          status: "Reservado",
+          subject: "Algoritmos e Programação I",
+          professor: "Prof. Carlos Eduardo Mendes"
+        },
+        {
+          slotId: "slot-2",
+          status: "Reservado",
+          subject: "Algoritmos e Programação I",
+          professor: "Prof. Carlos Eduardo Mendes"
+        },
+        {
+          slotId: "slot-3",
+          status: "Pendente de Autorização",
+          subject: "Computação em Nuvem",
+          professor: "Profa. Beatriz Oliveira Santos"
+        },
+        {
+          slotId: "slot-4",
+          status: "Reservado",
+          subject: "Banco de Dados Relacionais",
+          professor: "Profa. Mariana Alves Costa"
+        },
+        {
+          slotId: "slot-5",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        }
+      ]
+    },
+    {
+      id: "lab-2",
+      name: "Laboratório 02",
+      slots: [
+        {
+          slotId: "slot-1",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        },
+        {
+          slotId: "slot-2",
+          status: "Reservado",
+          subject: "Desenvolvimento Web Front-end",
+          professor: "Profa. Fernanda Lima Rocha"
+        },
+        {
+          slotId: "slot-3",
+          status: "Reservado",
+          subject: "Desenvolvimento Web Front-end",
+          professor: "Profa. Fernanda Lima Rocha"
+        },
+        {
+          slotId: "slot-4",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        },
+        {
+          slotId: "slot-5",
+          status: "Reservado",
+          subject: "Engenharia de Software II",
+          professor: "Prof. Ricardo Nogueira Silva"
+        }
+      ]
+    },
+    {
+      id: "lab-3",
+      name: "Laboratório 03",
+      slots: [
+        {
+          slotId: "slot-1",
+          status: "Reservado",
+          subject: "Redes de Computadores",
+          professor: "Prof. Antônio Marcos Pereira"
+        },
+        {
+          slotId: "slot-2",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        },
+        {
+          slotId: "slot-3",
+          status: "Pendente de Autorização",
+          subject: "Computação em Nuvem",
+          professor: "Profa. Beatriz Oliveira Santos"
+        },
+        {
+          slotId: "slot-4",
+          status: "Reservado",
+          subject: "Sistemas Operacionais",
+          professor: "Prof. Antônio Marcos Pereira"
+        },
+        {
+          slotId: "slot-5",
+          status: "Reservado",
+          subject: "Segurança da Informação",
+          professor: "Profa. Juliana Ferreira Dias"
+        }
+      ]
+    },
+    {
+      id: "lab-4",
+      name: "Laboratório 04",
+      slots: [
+        {
+          slotId: "slot-1",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        },
+        {
+          slotId: "slot-2",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        },
+        {
+          slotId: "slot-3",
+          status: "Reservado",
+          subject: "Inteligência Artificial Aplicada",
+          professor: "Prof. Lucas Henrique Barros"
+        },
+        {
+          slotId: "slot-4",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        },
+        {
+          slotId: "slot-5",
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        }
+      ]
+    }
+  ];
+
+  // Estado da aplicação
+  let labsData = [];
+  let activeLabId = "lab-1";
+  let activeProfile = "professor";
+  let currentFontScale = FONT_LIMITS.defaultScale;
+  let isHighContrast = false;
+  let pendingReservation = null;
+  let pendingCancellation = null;
+  let lastFocusedTrigger = null;
+  let lastFocusedCancelTrigger = null;
+  let toastTimerId = null;
+
+  // Referências DOM
+  const dom = {
+    html: document.documentElement,
+    tablist: document.getElementById("lab-tablist"),
+    schedulePanel: document.getElementById("painel-agenda"),
+    scheduleTitle: document.getElementById("titulo-agenda"),
+    scheduleSummary: document.getElementById("resumo-agenda"),
+    scheduleShifts: document.getElementById("grade-horaria-turnos"),
+    btnSimulateConflict: document.getElementById("btn-simular-conflito"),
+    conflictAlert: document.getElementById("conflict-alert"),
+    conflictAlertLive: document.getElementById("conflict-alert-live"),
+    conflictAlertMsg: document.getElementById("conflict-alert-msg"),
+    conflictAlertDetail: document.getElementById("conflict-alert-detail"),
+    btnCloseConflictAlert: document.getElementById("btn-fechar-conflito"),
+    liveFeedback: document.getElementById("live-feedback"),
+    toastRegion: document.getElementById("toast-region"),
+    reserveDialog: document.getElementById("modal-reserva"),
+    modalLabName: document.getElementById("modal-lab-nome"),
+    modalSlotTime: document.getElementById("modal-slot-horario"),
+    reserveForm: document.getElementById("form-reserva"),
+    inputProfessor: document.getElementById("input-professor"),
+    inputSubject: document.getElementById("input-disciplina"),
+    errorProfessor: document.getElementById("erro-professor"),
+    errorSubject: document.getElementById("erro-disciplina"),
+    btnCloseModal: document.getElementById("btn-fechar-modal"),
+    btnCancelModal: document.getElementById("btn-cancelar-reserva"),
+    cancelDialog: document.getElementById("modal-cancelamento"),
+    cancelLabName: document.getElementById("cancel-lab-nome"),
+    cancelSlotTime: document.getElementById("cancel-slot-horario"),
+    cancelSubject: document.getElementById("cancel-slot-disciplina"),
+    cancelProfessor: document.getElementById("cancel-slot-professor"),
+    btnCloseCancelModal: document.getElementById("btn-fechar-cancelamento"),
+    btnKeepReservation: document.getElementById("btn-manter-reserva"),
+    btnConfirmCancellation: document.getElementById("btn-confirmar-cancelamento"),
+    btnRoleProfessor: document.getElementById("btn-role-professor"),
+    btnRoleCoordinator: document.getElementById("btn-role-coordinator"),
+    btnFontDecrease: document.getElementById("btn-font-decrease"),
+    btnFontIncrease: document.getElementById("btn-font-increase"),
+    fontScaleIndicator: document.getElementById("font-scale-indicator"),
+    btnHighContrast: document.getElementById("btn-high-contrast"),
+    btnRestoreData: document.getElementById("btn-restore-data")
+  };
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  // Utilitários de armazenamento seguro
+  function cloneInitialData() {
+    return JSON.parse(JSON.stringify(INITIAL_LABS_DATA));
+  }
+
+  function readStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (_err) {
+      // Mantém funcionamento em memória caso localStorage esteja bloqueado
+    }
+  }
+
+  function loadOrSeedScheduleData() {
+    const raw = readStorage(STORAGE_KEYS.schedule);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === INITIAL_LABS_DATA.length) {
+          return parsed;
+        }
+      } catch (_err) {
+        // Ignora JSON inválido e restaura dados iniciais
+      }
+    }
+    const initial = cloneInitialData();
+    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(initial));
+    return initial;
+  }
+
+  // Anúncio acessível na região aria-live="polite"
+  function announce(message) {
+    dom.liveFeedback.textContent = "";
+    window.requestAnimationFrame(function () {
+      dom.liveFeedback.textContent = message;
+    });
+  }
+
+  function formatLabSummaryAnnouncement(summary, prefix) {
+    const availLabel =
+      summary.availableCount === 1
+        ? "1 horário disponível"
+        : summary.availableCount + " horários disponíveis";
+    const pendLabel =
+      summary.pendingCount === 1
+        ? "1 pendente de autorização"
+        : summary.pendingCount + " pendentes de autorização";
+    const resLabel =
+      summary.reservedCount === 1
+        ? "1 reservado"
+        : summary.reservedCount + " reservados";
+    return (
+      (prefix ? prefix + " " : "") +
+      "Exibindo agenda do " +
+      summary.labName +
+      ": " +
+      availLabel +
+      ", " +
+      pendLabel +
+      " e " +
+      resLabel +
+      "."
+    );
+  }
+
+  // Alerta assertivo de conflito / duplicidade
+  function showConflictAlert(detailText, shouldFocusAlert) {
+    const conflictMsg =
+      "Conflito detectado: este laboratório já possui uma solicitação pendente ou está reservado neste horário.";
+
+    dom.conflictAlertMsg.textContent = "";
+    dom.conflictAlertDetail.textContent = "";
+    dom.conflictAlert.hidden = false;
+
+    window.requestAnimationFrame(function () {
+      dom.conflictAlertMsg.textContent = conflictMsg;
+      dom.conflictAlertDetail.textContent = detailText || "";
+      if (shouldFocusAlert) {
+        dom.conflictAlert.focus();
+      }
+    });
+  }
+
+  function hideConflictAlert() {
+    dom.conflictAlert.hidden = true;
+    dom.conflictAlertMsg.textContent = "";
+    dom.conflictAlertDetail.textContent = "";
+  }
+
+  // Toast visual acessível (aria-live="polite")
+  function showToast(message, variant) {
+    if (toastTimerId) {
+      window.clearTimeout(toastTimerId);
+      toastTimerId = null;
+    }
+
+    dom.toastRegion.innerHTML = "";
+
+    const isNeutral = variant === "neutral";
+    const toast = document.createElement("div");
+    toast.className = "toast-item" + (isNeutral ? " toast-item--neutral" : "");
+    toast.setAttribute("role", "status");
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "toast-item__icon";
+    iconWrap.setAttribute("aria-hidden", "true");
+    iconWrap.appendChild(isNeutral ? createAlertSvg() : createStatusSvg("Disponível"));
+
+    const text = document.createElement("p");
+    text.className = "toast-item__message";
+    text.textContent = message;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "toast-item__close";
+    closeBtn.setAttribute("aria-label", "Fechar notificação");
+
+    const closeSvg = createSvgElement(14, 14, 2.25);
+    const closePath = document.createElementNS(SVG_NS, "path");
+    closePath.setAttribute("d", "M18 6 6 18M6 6l12 12");
+    closeSvg.appendChild(closePath);
+    closeBtn.appendChild(closeSvg);
+
+    closeBtn.addEventListener("click", function () {
+      dom.toastRegion.innerHTML = "";
+      if (toastTimerId) {
+        window.clearTimeout(toastTimerId);
+        toastTimerId = null;
+      }
+    });
+
+    toast.appendChild(iconWrap);
+    toast.appendChild(text);
+    toast.appendChild(closeBtn);
+
+    window.requestAnimationFrame(function () {
+      dom.toastRegion.appendChild(toast);
+    });
+
+    toastTimerId = window.setTimeout(function () {
+      dom.toastRegion.innerHTML = "";
+      toastTimerId = null;
+    }, 6000);
+  }
+
+  // Criação de SVGs inline acessíveis
+  function createSvgElement(width, height, strokeWidth) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("width", String(width));
+    svg.setAttribute("height", String(height));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", String(strokeWidth));
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    return svg;
+  }
+
+  function createComputerSvg() {
+    const svg = createSvgElement(18, 18, 2);
+
+    const monitor = document.createElementNS(SVG_NS, "rect");
+    monitor.setAttribute("x", "2");
+    monitor.setAttribute("y", "3");
+    monitor.setAttribute("width", "20");
+    monitor.setAttribute("height", "14");
+    monitor.setAttribute("rx", "2");
+
+    const stand = document.createElementNS(SVG_NS, "path");
+    stand.setAttribute("d", "M8 21h8M12 17v4");
+
+    svg.appendChild(monitor);
+    svg.appendChild(stand);
+    return svg;
+  }
+
+  function createShiftSvg(shiftId) {
+    const svg = createSvgElement(18, 18, 2);
+
+    if (shiftId === "manha") {
+      const sun = document.createElementNS(SVG_NS, "circle");
+      sun.setAttribute("cx", "12");
+      sun.setAttribute("cy", "12");
+      sun.setAttribute("r", "4");
+
+      const rays = document.createElementNS(SVG_NS, "path");
+      rays.setAttribute(
+        "d",
+        "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+      );
+
+      svg.appendChild(sun);
+      svg.appendChild(rays);
+    } else {
+      const clock = document.createElementNS(SVG_NS, "circle");
+      clock.setAttribute("cx", "12");
+      clock.setAttribute("cy", "12");
+      clock.setAttribute("r", "9");
+
+      const hands = document.createElementNS(SVG_NS, "path");
+      hands.setAttribute("d", "M12 7v5l3 2");
+
+      svg.appendChild(clock);
+      svg.appendChild(hands);
+    }
+
+    return svg;
+  }
+
+  function createCalendarPlusSvg() {
+    const svg = createSvgElement(17, 17, 2);
+
+    const rect = document.createElementNS(SVG_NS, "rect");
+    rect.setAttribute("x", "3");
+    rect.setAttribute("y", "4");
+    rect.setAttribute("width", "18");
+    rect.setAttribute("height", "18");
+    rect.setAttribute("rx", "2");
+
+    const hooks = document.createElementNS(SVG_NS, "path");
+    hooks.setAttribute("d", "M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4");
+
+    svg.appendChild(rect);
+    svg.appendChild(hooks);
+    return svg;
+  }
+
+  function createCalendarCancelSvg() {
+    const svg = createSvgElement(17, 17, 2);
+
+    const rect = document.createElementNS(SVG_NS, "rect");
+    rect.setAttribute("x", "3");
+    rect.setAttribute("y", "4");
+    rect.setAttribute("width", "18");
+    rect.setAttribute("height", "18");
+    rect.setAttribute("rx", "2");
+
+    const paths = document.createElementNS(SVG_NS, "path");
+    paths.setAttribute("d", "M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4");
+
+    svg.appendChild(rect);
+    svg.appendChild(paths);
+    return svg;
+  }
+
+  function createStatusSvg(status) {
+    const svg = createSvgElement(15, 15, 2.25);
+
+    if (status === "Disponível") {
+      const circle = document.createElementNS(SVG_NS, "circle");
+      circle.setAttribute("cx", "12");
+      circle.setAttribute("cy", "12");
+      circle.setAttribute("r", "9");
+
+      const check = document.createElementNS(SVG_NS, "path");
+      check.setAttribute("d", "m9 12 2 2 4-4");
+
+      svg.appendChild(circle);
+      svg.appendChild(check);
+    } else if (status === "Pendente de Autorização") {
+      // Ampulheta (Pendente de Autorização)
+      const hourglass = document.createElementNS(SVG_NS, "path");
+      hourglass.setAttribute(
+        "d",
+        "M5 2h14M5 22h14M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"
+      );
+      svg.appendChild(hourglass);
+    } else {
+      const rect = document.createElementNS(SVG_NS, "rect");
+      rect.setAttribute("x", "4");
+      rect.setAttribute("y", "11");
+      rect.setAttribute("width", "16");
+      rect.setAttribute("height", "10");
+      rect.setAttribute("rx", "2");
+
+      const shackle = document.createElementNS(SVG_NS, "path");
+      shackle.setAttribute("d", "M8 11V7a4 4 0 0 1 8 0v4");
+
+      svg.appendChild(rect);
+      svg.appendChild(shackle);
+    }
+
+    return svg;
+  }
+
+  // Renderização das abas modernas de laboratórios
+  function renderLabTabs() {
+    dom.tablist.innerHTML = "";
+
+    labsData.forEach(function (lab) {
+      const isSelected = lab.id === activeLabId;
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.id = "tab-" + lab.id;
+      tab.className = "lab-tab";
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(isSelected));
+      tab.setAttribute("aria-controls", "painel-agenda");
+      tab.setAttribute("tabindex", isSelected ? "0" : "-1");
+      tab.dataset.labId = lab.id;
+
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "lab-tab__icon";
+      iconWrap.setAttribute("aria-hidden", "true");
+      iconWrap.appendChild(createComputerSvg());
+
+      const label = document.createElement("span");
+      label.className = "lab-tab__label";
+      label.textContent = lab.name;
+
+      tab.appendChild(iconWrap);
+      tab.appendChild(label);
+
+      tab.addEventListener("click", function () {
+        selectLab(lab.id, false);
+      });
+
+      tab.addEventListener("keydown", handleTabKeydown);
+      dom.tablist.appendChild(tab);
+    });
+  }
+
+  function handleTabKeydown(event) {
+    const tabs = Array.from(dom.tablist.querySelectorAll('[role="tab"]'));
+    const currentIndex = tabs.indexOf(event.currentTarget);
+    if (currentIndex === -1) return;
+
+    let nextIndex = null;
+
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (currentIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const targetTab = tabs[nextIndex];
+      selectLab(targetTab.dataset.labId, true);
+    }
+  }
+
+  function selectLab(labId, moveFocus) {
+    if (activeLabId === labId) return;
+    activeLabId = labId;
+    hideConflictAlert();
+    renderLabTabs();
+    const summary = renderSchedule();
+
+    if (moveFocus) {
+      const activeTab = document.getElementById("tab-" + activeLabId);
+      if (activeTab) activeTab.focus();
+    }
+
+    announce(formatLabSummaryAnnouncement(summary));
+  }
+
+  // Configuração visual por estado
+  function getStatusMeta(status) {
+    if (status === "Disponível") {
+      return {
+        label: "Disponível",
+        cardClass: "slot-card--available",
+        badgeClass: "status-badge--available"
+      };
+    }
+    if (status === "Pendente de Autorização") {
+      return {
+        label: "Pendente de Autorização",
+        cardClass: "slot-card--pending",
+        badgeClass: "status-badge--pending"
+      };
+    }
+    return {
+      label: "Reservado",
+      cardClass: "slot-card--reserved",
+      badgeClass: "status-badge--reserved"
+    };
+  }
+
+  // Criação de um Card de Horário
+  function createSlotCard(timeDef, entry, lab) {
+    const isAvailable = entry.status === "Disponível";
+    const statusMeta = getStatusMeta(entry.status);
+
+    const li = document.createElement("li");
+    li.className = "slot-card " + statusMeta.cardClass;
+    li.dataset.slotId = timeDef.id;
+    li.setAttribute("tabindex", "-1");
+
+    // Topo do card: horário em destaque + badge de estado
+    const top = document.createElement("div");
+    top.className = "slot-card__top";
+
+    const timeGroup = document.createElement("div");
+    timeGroup.className = "slot-time-group";
+
+    const timeText = document.createElement("span");
+    timeText.className = "slot-time";
+    timeText.textContent = timeDef.time;
+
+    const periodText = document.createElement("span");
+    periodText.className = "slot-period";
+    periodText.textContent = timeDef.period;
+
+    timeGroup.appendChild(timeText);
+    timeGroup.appendChild(periodText);
+
+    const badge = document.createElement("span");
+    badge.className = "status-badge " + statusMeta.badgeClass;
+    badge.appendChild(createStatusSvg(statusMeta.label));
+
+    const statusLabel = document.createElement("span");
+    statusLabel.textContent = statusMeta.label;
+    badge.appendChild(statusLabel);
+
+    top.appendChild(timeGroup);
+    top.appendChild(badge);
+
+    // Detalhes: Disciplina e Professor Responsável
+    const details = document.createElement("dl");
+    details.className = "slot-details";
+
+    const subjectItem = document.createElement("div");
+    subjectItem.className = "slot-detail-item";
+
+    const subjectDt = document.createElement("dt");
+    subjectDt.className = "slot-detail-label";
+    subjectDt.textContent = "Matéria / Disciplina";
+
+    const subjectDd = document.createElement("dd");
+    subjectDd.className = entry.subject
+      ? "slot-detail-value"
+      : "slot-detail-value slot-detail-value--empty";
+    subjectDd.textContent = entry.subject || "Horário livre (sem disciplina)";
+
+    subjectItem.appendChild(subjectDt);
+    subjectItem.appendChild(subjectDd);
+
+    const profItem = document.createElement("div");
+    profItem.className = "slot-detail-item";
+
+    const profDt = document.createElement("dt");
+    profDt.className = "slot-detail-label";
+    profDt.textContent = "Professor Responsável";
+
+    const profDd = document.createElement("dd");
+    profDd.className = entry.professor
+      ? "slot-detail-value"
+      : "slot-detail-value slot-detail-value--empty";
+    profDd.textContent = entry.professor || "Não atribuído";
+
+    profItem.appendChild(profDt);
+    profItem.appendChild(profDd);
+
+    details.appendChild(subjectItem);
+    details.appendChild(profItem);
+
+    li.appendChild(top);
+    li.appendChild(details);
+
+    const actions = document.createElement("div");
+    actions.className = "slot-card__actions";
+
+    if (isAvailable) {
+      const reserveBtn = document.createElement("button");
+      reserveBtn.type = "button";
+      reserveBtn.className = "btn-reserve";
+      reserveBtn.setAttribute(
+        "aria-label",
+        "Reservar horário " +
+          timeDef.time +
+          " (" +
+          timeDef.period +
+          ") no " +
+          lab.name
+      );
+      reserveBtn.appendChild(createCalendarPlusSvg());
+
+      const btnLabel = document.createElement("span");
+      btnLabel.textContent = "Reservar Horário";
+      reserveBtn.appendChild(btnLabel);
+
+      reserveBtn.addEventListener("click", function () {
+        openReserveModal(lab, timeDef, reserveBtn);
+      });
+
+      actions.appendChild(reserveBtn);
+    } else if (
+      entry.status === "Pendente de Autorização" &&
+      activeProfile === "coordenador"
+    ) {
+      const coordGroup = document.createElement("div");
+      coordGroup.className = "coordinator-actions";
+
+      const authorizeBtn = document.createElement("button");
+      authorizeBtn.type = "button";
+      authorizeBtn.className = "btn-authorize";
+      authorizeBtn.setAttribute(
+        "aria-label",
+        "Autorizar solicitação de reserva para " +
+          timeDef.time +
+          " (" +
+          timeDef.period +
+          ") no " +
+          lab.name +
+          (entry.subject ? " — " + entry.subject : "")
+      );
+      authorizeBtn.appendChild(createStatusSvg("Disponível"));
+
+      const authLabel = document.createElement("span");
+      authLabel.textContent = "Autorizar";
+      authorizeBtn.appendChild(authLabel);
+
+      authorizeBtn.addEventListener("click", function () {
+        handleAuthorizeSlot(lab, timeDef);
+      });
+
+      const rejectBtn = document.createElement("button");
+      rejectBtn.type = "button";
+      rejectBtn.className = "btn-reject";
+      rejectBtn.setAttribute(
+        "aria-label",
+        "Recusar solicitação de reserva para " +
+          timeDef.time +
+          " (" +
+          timeDef.period +
+          ") no " +
+          lab.name +
+          (entry.subject ? " — " + entry.subject : "")
+      );
+      rejectBtn.appendChild(createCalendarCancelSvg());
+
+      const rejectLabel = document.createElement("span");
+      rejectLabel.textContent = "Recusar";
+      rejectBtn.appendChild(rejectLabel);
+
+      rejectBtn.addEventListener("click", function () {
+        handleRejectSlot(lab, timeDef);
+      });
+
+      coordGroup.appendChild(authorizeBtn);
+      coordGroup.appendChild(rejectBtn);
+      actions.appendChild(coordGroup);
+    } else {
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "btn-cancel-reserve";
+      cancelBtn.setAttribute(
+        "aria-label",
+        "Cancelar reserva do horário " +
+          timeDef.time +
+          " (" +
+          timeDef.period +
+          ") no " +
+          lab.name +
+          (entry.subject ? " — " + entry.subject : "")
+      );
+      cancelBtn.appendChild(createCalendarCancelSvg());
+
+      const btnLabel = document.createElement("span");
+      btnLabel.textContent = "Cancelar Reserva";
+      cancelBtn.appendChild(btnLabel);
+
+      cancelBtn.addEventListener("click", function () {
+        openCancelModal(lab, timeDef, entry, cancelBtn);
+      });
+
+      actions.appendChild(cancelBtn);
+    }
+
+    li.appendChild(actions);
+
+    return li;
+  }
+
+  // Renderização da grade horária em turnos e cards
+  function renderSchedule() {
+    const activeLab =
+      labsData.find(function (lab) {
+        return lab.id === activeLabId;
+      }) || labsData[0];
+
+    dom.schedulePanel.setAttribute("aria-labelledby", "tab-" + activeLab.id);
+    dom.scheduleTitle.textContent = activeLab.name + " — Grade Horária Diária";
+
+    let availableCount = 0;
+    let pendingCount = 0;
+    let reservedCount = 0;
+
+    dom.scheduleShifts.innerHTML = "";
+
+    SHIFTS.forEach(function (shift) {
+      const shiftSection = document.createElement("section");
+      const headingId = "turno-" + shift.id;
+      shiftSection.className = "shift-group";
+      shiftSection.setAttribute("aria-labelledby", headingId);
+
+      const shiftHeader = document.createElement("div");
+      shiftHeader.className = "shift-group__header";
+
+      const shiftIcon = document.createElement("span");
+      shiftIcon.className = "shift-group__icon";
+      shiftIcon.setAttribute("aria-hidden", "true");
+      shiftIcon.appendChild(createShiftSvg(shift.id));
+
+      const shiftTitle = document.createElement("h3");
+      shiftTitle.id = headingId;
+      shiftTitle.className = "shift-group__title";
+      shiftTitle.textContent = shift.title;
+
+      shiftHeader.appendChild(shiftIcon);
+      shiftHeader.appendChild(shiftTitle);
+
+      const grid = document.createElement("ul");
+      grid.className = "cards-grid";
+
+      shift.slots.forEach(function (timeDef) {
+        const entry =
+          activeLab.slots.find(function (item) {
+            return item.slotId === timeDef.id;
+          }) || {
+            slotId: timeDef.id,
+            status: "Disponível",
+            subject: "",
+            professor: ""
+          };
+
+        if (entry.status === "Disponível") {
+          availableCount += 1;
+        } else if (entry.status === "Pendente de Autorização") {
+          pendingCount += 1;
+        } else {
+          reservedCount += 1;
+        }
+
+        grid.appendChild(createSlotCard(timeDef, entry, activeLab));
+      });
+
+      shiftSection.appendChild(shiftHeader);
+      shiftSection.appendChild(grid);
+      dom.scheduleShifts.appendChild(shiftSection);
+    });
+
+    // Atualiza resumo de disponibilidade no cabeçalho do painel
+    dom.scheduleSummary.innerHTML = "";
+
+    const availPill = document.createElement("span");
+    availPill.className = "summary-pill summary-pill--available";
+    availPill.appendChild(createStatusSvg("Disponível"));
+    const availText = document.createElement("span");
+    availText.textContent =
+      availableCount === 1
+        ? "1 Disponível"
+        : availableCount + " Disponíveis";
+    availPill.appendChild(availText);
+
+    const pendPill = document.createElement("span");
+    pendPill.className = "summary-pill summary-pill--pending";
+    pendPill.appendChild(createStatusSvg("Pendente de Autorização"));
+    const pendText = document.createElement("span");
+    pendText.textContent =
+      pendingCount === 1
+        ? "1 Pendente de Autorização"
+        : pendingCount + " Pendentes de Autorização";
+    pendPill.appendChild(pendText);
+
+    const resPill = document.createElement("span");
+    resPill.className = "summary-pill summary-pill--reserved";
+    resPill.appendChild(createStatusSvg("Reservado"));
+    const resText = document.createElement("span");
+    resText.textContent =
+      reservedCount === 1
+        ? "1 Reservado"
+        : reservedCount + " Reservados";
+    resPill.appendChild(resText);
+
+    dom.scheduleSummary.appendChild(availPill);
+    dom.scheduleSummary.appendChild(pendPill);
+    dom.scheduleSummary.appendChild(resPill);
+
+    return {
+      labName: activeLab.name,
+      availableCount: availableCount,
+      pendingCount: pendingCount,
+      reservedCount: reservedCount
+    };
+  }
+
+  function createAlertSvg() {
+    const svg = createSvgElement(15, 15, 2.25);
+
+    const circle = document.createElementNS(SVG_NS, "circle");
+    circle.setAttribute("cx", "12");
+    circle.setAttribute("cy", "12");
+    circle.setAttribute("r", "9");
+
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("d", "M12 8v4M12 16h.01");
+
+    svg.appendChild(circle);
+    svg.appendChild(line);
+    return svg;
+  }
+
+  // Modal de Registro de Reserva
+  function setFieldError(inputEl, errorEl, message) {
+    errorEl.innerHTML = "";
+    if (message) {
+      inputEl.setAttribute("aria-invalid", "true");
+      errorEl.appendChild(createAlertSvg());
+      const msgSpan = document.createElement("span");
+      msgSpan.textContent = message;
+      errorEl.appendChild(msgSpan);
+      errorEl.classList.add("is-visible");
+    } else {
+      inputEl.setAttribute("aria-invalid", "false");
+      errorEl.classList.remove("is-visible");
+    }
+  }
+
+  function clearModalValidation() {
+    setFieldError(dom.inputProfessor, dom.errorProfessor, "");
+    setFieldError(dom.inputSubject, dom.errorSubject, "");
+  }
+
+  function openReserveModal(lab, timeDef, triggerBtn) {
+    pendingReservation = {
+      labId: lab.id,
+      labName: lab.name,
+      slotId: timeDef.id,
+      slotTime: timeDef.time,
+      slotPeriod: timeDef.period
+    };
+    lastFocusedTrigger = triggerBtn;
+
+    dom.modalLabName.textContent = lab.name;
+    dom.modalSlotTime.textContent = timeDef.time + " (" + timeDef.period + ")";
+    dom.reserveForm.reset();
+    clearModalValidation();
+
+    if (typeof dom.reserveDialog.showModal === "function") {
+      dom.reserveDialog.showModal();
+    } else {
+      dom.reserveDialog.setAttribute("open", "open");
+    }
+
+    dom.inputProfessor.focus();
+  }
+
+  function closeReserveModal(restoreTriggerFocus) {
+    if (dom.reserveDialog.open) {
+      if (typeof dom.reserveDialog.close === "function") {
+        dom.reserveDialog.close();
+      } else {
+        dom.reserveDialog.removeAttribute("open");
+      }
+    }
+
+    clearModalValidation();
+
+    if (
+      restoreTriggerFocus &&
+      lastFocusedTrigger &&
+      document.body.contains(lastFocusedTrigger)
+    ) {
+      lastFocusedTrigger.focus();
+    }
+
+    pendingReservation = null;
+    if (restoreTriggerFocus) {
+      lastFocusedTrigger = null;
+    }
+  }
+
+  // Verificação de conflito / duplicidade antes de persistir no localStorage
+  function hasSlotConflict(status) {
+    return status === "Pendente de Autorização" || status === "Reservado";
+  }
+
+  function findTimeDefById(slotId) {
+    for (let i = 0; i < SHIFTS.length; i += 1) {
+      const match = SHIFTS[i].slots.find(function (slot) {
+        return slot.id === slotId;
+      });
+      if (match) return match;
+    }
+    return null;
+  }
+
+  function tryRegisterReservation(labId, slotId, professorValue, subjectValue) {
+    // Releitura sincronizada do armazenamento para evitar duplicidade por estado desatualizado
+    labsData = loadOrSeedScheduleData();
+
+    const targetLab = labsData.find(function (lab) {
+      return lab.id === labId;
+    });
+
+    if (!targetLab) {
+      return { ok: false, reason: "not_found" };
+    }
+
+    const targetSlot = targetLab.slots.find(function (slot) {
+      return slot.slotId === slotId;
+    });
+
+    if (targetSlot && hasSlotConflict(targetSlot.status)) {
+      return {
+        ok: false,
+        reason: "conflict",
+        labName: targetLab.name,
+        slot: targetSlot
+      };
+    }
+
+    if (targetSlot) {
+      targetSlot.status = "Pendente de Autorização";
+      targetSlot.professor = professorValue;
+      targetSlot.subject = subjectValue;
+    } else {
+      targetLab.slots.push({
+        slotId: slotId,
+        status: "Pendente de Autorização",
+        professor: professorValue,
+        subject: subjectValue
+      });
+    }
+
+    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+    return {
+      ok: true,
+      labName: targetLab.name
+    };
+  }
+
+  function handleSimulateConflict() {
+    labsData = loadOrSeedScheduleData();
+
+    const currentLab =
+      labsData.find(function (lab) {
+        return lab.id === activeLabId;
+      }) || labsData[0];
+
+    let occupiedSlot = currentLab.slots.find(function (slot) {
+      return hasSlotConflict(slot.status);
+    });
+    let targetLab = currentLab;
+
+    if (!occupiedSlot) {
+      for (let i = 0; i < labsData.length; i += 1) {
+        const found = labsData[i].slots.find(function (slot) {
+          return hasSlotConflict(slot.status);
+        });
+        if (found) {
+          targetLab = labsData[i];
+          occupiedSlot = found;
+          break;
+        }
+      }
+    }
+
+    if (!occupiedSlot) {
+      showConflictAlert(
+        "Nenhum horário ocupado ou pendente no momento para simular conflito.",
+        false
+      );
+      return;
+    }
+
+    if (targetLab.id !== activeLabId) {
+      activeLabId = targetLab.id;
+      renderLabTabs();
+      renderSchedule();
+    }
+
+    const result = tryRegisterReservation(
+      targetLab.id,
+      occupiedSlot.slotId,
+      "Prof. Simulação",
+      "Teste de Conflito"
+    );
+
+    if (!result.ok && result.reason === "conflict") {
+      const timeDef = findTimeDefById(occupiedSlot.slotId);
+      const timeLabel = timeDef ? timeDef.time : occupiedSlot.slotId;
+      showConflictAlert(
+        "Horário bloqueado: " +
+          targetLab.name +
+          " (" +
+          timeLabel +
+          ") — Estado atual: " +
+          result.slot.status +
+          ".",
+        false
+      );
+    }
+  }
+
+  function handleReserveSubmit(event) {
+    event.preventDefault();
+    if (!pendingReservation) return;
+
+    const professorValue = dom.inputProfessor.value.trim();
+    const subjectValue = dom.inputSubject.value.trim();
+
+    let firstInvalid = null;
+
+    if (!professorValue) {
+      setFieldError(
+        dom.inputProfessor,
+        dom.errorProfessor,
+        "Informe o nome do professor responsável."
+      );
+      firstInvalid = dom.inputProfessor;
+    } else {
+      setFieldError(dom.inputProfessor, dom.errorProfessor, "");
+    }
+
+    if (!subjectValue) {
+      setFieldError(
+        dom.inputSubject,
+        dom.errorSubject,
+        "Informe a matéria ou disciplina da aula."
+      );
+      if (!firstInvalid) firstInvalid = dom.inputSubject;
+    } else {
+      setFieldError(dom.inputSubject, dom.errorSubject, "");
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return;
+    }
+
+    const reservedLabId = pendingReservation.labId;
+    const reservedLabName = pendingReservation.labName;
+    const reservedSlotId = pendingReservation.slotId;
+    const reservedSlotTime = pendingReservation.slotTime;
+
+    const result = tryRegisterReservation(
+      reservedLabId,
+      reservedSlotId,
+      professorValue,
+      subjectValue
+    );
+
+    if (!result.ok) {
+      closeReserveModal(false);
+      lastFocusedTrigger = null;
+      renderSchedule();
+      if (result.reason === "conflict") {
+        showConflictAlert(
+          "Horário bloqueado: " +
+            reservedLabName +
+            " (" +
+            reservedSlotTime +
+            ") — Estado atual: " +
+            result.slot.status +
+            ".",
+          true
+        );
+      }
+      return;
+    }
+
+    hideConflictAlert();
+    closeReserveModal(false);
+    lastFocusedTrigger = null;
+
+    renderSchedule();
+    focusUpdatedSlotCard(reservedSlotId);
+
+    showToast(
+      "Solicitação registrada: " +
+        reservedLabName +
+        " (" +
+        reservedSlotTime +
+        ") — " +
+        subjectValue +
+        ", " +
+        professorValue +
+        ". Estado: Pendente de Autorização."
+    );
+  }
+
+  // Modal de Confirmação de Cancelamento
+  function openCancelModal(lab, timeDef, entry, triggerBtn) {
+    pendingCancellation = {
+      labId: lab.id,
+      labName: lab.name,
+      slotId: timeDef.id,
+      slotTime: timeDef.time,
+      slotPeriod: timeDef.period
+    };
+    lastFocusedCancelTrigger = triggerBtn;
+
+    dom.cancelLabName.textContent = lab.name;
+    dom.cancelSlotTime.textContent = timeDef.time + " (" + timeDef.period + ")";
+    dom.cancelSubject.textContent = entry.subject || "Não informada";
+    dom.cancelProfessor.textContent = entry.professor || "Não informado";
+
+    if (typeof dom.cancelDialog.showModal === "function") {
+      dom.cancelDialog.showModal();
+    } else {
+      dom.cancelDialog.setAttribute("open", "open");
+    }
+
+    // Foca a ação segura ("Manter Reserva") para prevenir confirmação acidental
+    dom.btnKeepReservation.focus();
+  }
+
+  function closeCancelModal(restoreTriggerFocus) {
+    if (dom.cancelDialog.open) {
+      if (typeof dom.cancelDialog.close === "function") {
+        dom.cancelDialog.close();
+      } else {
+        dom.cancelDialog.removeAttribute("open");
+      }
+    }
+
+    if (
+      restoreTriggerFocus &&
+      lastFocusedCancelTrigger &&
+      document.body.contains(lastFocusedCancelTrigger)
+    ) {
+      lastFocusedCancelTrigger.focus();
+    }
+
+    pendingCancellation = null;
+    if (restoreTriggerFocus) {
+      lastFocusedCancelTrigger = null;
+    }
+  }
+
+  function clearSlotEntry(targetSlot) {
+    targetSlot.status = "Disponível";
+    targetSlot.professor = "";
+    targetSlot.subject = "";
+  }
+
+  function focusUpdatedSlotCard(slotId) {
+    const updatedCard = dom.scheduleShifts.querySelector(
+      '[data-slot-id="' + slotId + '"]'
+    );
+    if (updatedCard) {
+      updatedCard.focus();
+    }
+  }
+
+  function handleConfirmCancellation() {
+    if (!pendingCancellation) return;
+
+    const targetLab = labsData.find(function (lab) {
+      return lab.id === pendingCancellation.labId;
+    });
+
+    if (!targetLab) {
+      closeCancelModal(true);
+      return;
+    }
+
+    const targetSlot = targetLab.slots.find(function (slot) {
+      return slot.slotId === pendingCancellation.slotId;
+    });
+
+    if (targetSlot) {
+      clearSlotEntry(targetSlot);
+    }
+
+    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+
+    const cancelledLabName = pendingCancellation.labName;
+    const cancelledSlotId = pendingCancellation.slotId;
+    const cancelledSlotTime = pendingCancellation.slotTime;
+
+    hideConflictAlert();
+    closeCancelModal(false);
+    lastFocusedCancelTrigger = null;
+
+    renderSchedule();
+    focusUpdatedSlotCard(cancelledSlotId);
+
+    showToast(
+      "Reserva cancelada: " +
+        cancelledLabName +
+        " (" +
+        cancelledSlotTime +
+        ") agora está disponível.",
+      "neutral"
+    );
+  }
+
+  // Validação e Autorização do Coordenador
+  function handleAuthorizeSlot(lab, timeDef) {
+    labsData = loadOrSeedScheduleData();
+
+    const targetLab = labsData.find(function (item) {
+      return item.id === lab.id;
+    });
+    if (!targetLab) return;
+
+    const targetSlot = targetLab.slots.find(function (slot) {
+      return slot.slotId === timeDef.id;
+    });
+    if (!targetSlot || targetSlot.status !== "Pendente de Autorização") {
+      renderSchedule();
+      return;
+    }
+
+    targetSlot.status = "Reservado";
+    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+
+    hideConflictAlert();
+    renderSchedule();
+    focusUpdatedSlotCard(timeDef.id);
+
+    showToast(
+      "Solicitação autorizada: " +
+        targetLab.name +
+        " (" +
+        timeDef.time +
+        ") — " +
+        targetSlot.subject +
+        ", " +
+        targetSlot.professor +
+        ". Estado: Reservado."
+    );
+  }
+
+  function handleRejectSlot(lab, timeDef) {
+    labsData = loadOrSeedScheduleData();
+
+    const targetLab = labsData.find(function (item) {
+      return item.id === lab.id;
+    });
+    if (!targetLab) return;
+
+    const targetSlot = targetLab.slots.find(function (slot) {
+      return slot.slotId === timeDef.id;
+    });
+    if (!targetSlot || targetSlot.status !== "Pendente de Autorização") {
+      renderSchedule();
+      return;
+    }
+
+    clearSlotEntry(targetSlot);
+    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+
+    hideConflictAlert();
+    renderSchedule();
+    focusUpdatedSlotCard(timeDef.id);
+
+    showToast(
+      "Solicitação recusada: " +
+        targetLab.name +
+        " (" +
+        timeDef.time +
+        ") retornou para Disponível.",
+      "neutral"
+    );
+  }
+
+  function applyProfile(profile, shouldAnnounce, shouldRender) {
+    activeProfile = profile === "coordenador" ? "coordenador" : "professor";
+    dom.btnRoleProfessor.setAttribute(
+      "aria-pressed",
+      String(activeProfile === "professor")
+    );
+    dom.btnRoleCoordinator.setAttribute(
+      "aria-pressed",
+      String(activeProfile === "coordenador")
+    );
+    writeStorage(STORAGE_KEYS.profile, activeProfile);
+
+    if (shouldRender) {
+      renderSchedule();
+    }
+
+    if (shouldAnnounce) {
+      announce(
+        activeProfile === "coordenador"
+          ? "Perfil alterado para Coordenador. Botões Autorizar e Recusar exibidos nos horários pendentes de autorização."
+          : "Perfil alterado para Professor."
+      );
+    }
+  }
+
+  // Controles de Acessibilidade: Fonte (A+ / A-)
+  function applyFontScale(scale, shouldAnnounce) {
+    currentFontScale = Math.min(
+      FONT_LIMITS.max,
+      Math.max(FONT_LIMITS.min, scale)
+    );
+    dom.html.style.fontSize = currentFontScale + "%";
+    dom.fontScaleIndicator.textContent = currentFontScale + "%";
+    writeStorage(STORAGE_KEYS.fontScale, String(currentFontScale));
+
+    if (shouldAnnounce) {
+      announce("Tamanho da fonte ajustado para " + currentFontScale + "%.");
+    }
+  }
+
+  function handleFontIncrease() {
+    if (currentFontScale >= FONT_LIMITS.max) {
+      announce("Tamanho máximo da fonte já atingido (" + FONT_LIMITS.max + "%).");
+      return;
+    }
+    applyFontScale(currentFontScale + FONT_LIMITS.step, true);
+  }
+
+  function handleFontDecrease() {
+    if (currentFontScale <= FONT_LIMITS.min) {
+      announce("Tamanho mínimo da fonte já atingido (" + FONT_LIMITS.min + "%).");
+      return;
+    }
+    applyFontScale(currentFontScale - FONT_LIMITS.step, true);
+  }
+
+  // Controles de Acessibilidade: Alto Contraste
+  function applyHighContrast(enabled, shouldAnnounce) {
+    isHighContrast = Boolean(enabled);
+    dom.html.classList.toggle("high-contrast", isHighContrast);
+    dom.btnHighContrast.setAttribute("aria-pressed", String(isHighContrast));
+    writeStorage(STORAGE_KEYS.highContrast, String(isHighContrast));
+
+    if (shouldAnnounce) {
+      announce(
+        isHighContrast
+          ? "Modo de alto contraste ativado."
+          : "Modo de alto contraste desativado."
+      );
+    }
+  }
+
+  // Restauração dos dados iniciais no localStorage
+  function handleRestoreInitialData() {
+    labsData = cloneInitialData();
+    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+    hideConflictAlert();
+    renderLabTabs();
+    const summary = renderSchedule();
+    announce(
+      formatLabSummaryAnnouncement(
+        summary,
+        "Dados iniciais restaurados com sucesso."
+      )
+    );
+  }
+
+  // Inicialização
+  function init() {
+    labsData = loadOrSeedScheduleData();
+
+    const savedFont = parseInt(readStorage(STORAGE_KEYS.fontScale), 10);
+    if (!Number.isNaN(savedFont)) {
+      applyFontScale(savedFont, false);
+    } else {
+      applyFontScale(FONT_LIMITS.defaultScale, false);
+    }
+
+    const savedContrast = readStorage(STORAGE_KEYS.highContrast);
+    applyHighContrast(savedContrast === "true", false);
+
+    const savedProfile = readStorage(STORAGE_KEYS.profile);
+    applyProfile(
+      savedProfile === "coordenador" ? "coordenador" : "professor",
+      false,
+      false
+    );
+
+    dom.btnRoleProfessor.addEventListener("click", function () {
+      if (activeProfile !== "professor") {
+        applyProfile("professor", true, true);
+      }
+    });
+    dom.btnRoleCoordinator.addEventListener("click", function () {
+      if (activeProfile !== "coordenador") {
+        applyProfile("coordenador", true, true);
+      }
+    });
+
+    dom.btnFontIncrease.addEventListener("click", handleFontIncrease);
+    dom.btnFontDecrease.addEventListener("click", handleFontDecrease);
+    dom.btnHighContrast.addEventListener("click", function () {
+      applyHighContrast(!isHighContrast, true);
+    });
+    dom.btnRestoreData.addEventListener("click", handleRestoreInitialData);
+    dom.btnSimulateConflict.addEventListener("click", handleSimulateConflict);
+    dom.btnCloseConflictAlert.addEventListener("click", function () {
+      hideConflictAlert();
+      dom.btnSimulateConflict.focus();
+    });
+
+    dom.reserveForm.addEventListener("submit", handleReserveSubmit);
+    dom.btnCancelModal.addEventListener("click", function () {
+      closeReserveModal(true);
+    });
+    dom.btnCloseModal.addEventListener("click", function () {
+      closeReserveModal(true);
+    });
+    dom.reserveDialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      closeReserveModal(true);
+    });
+    dom.reserveDialog.addEventListener("click", function (event) {
+      if (event.target === dom.reserveDialog) {
+        closeReserveModal(true);
+      }
+    });
+    dom.inputProfessor.addEventListener("input", function () {
+      if (dom.inputProfessor.value.trim()) {
+        setFieldError(dom.inputProfessor, dom.errorProfessor, "");
+      }
+    });
+    dom.inputSubject.addEventListener("input", function () {
+      if (dom.inputSubject.value.trim()) {
+        setFieldError(dom.inputSubject, dom.errorSubject, "");
+      }
+    });
+
+    dom.btnConfirmCancellation.addEventListener("click", handleConfirmCancellation);
+    dom.btnKeepReservation.addEventListener("click", function () {
+      closeCancelModal(true);
+    });
+    dom.btnCloseCancelModal.addEventListener("click", function () {
+      closeCancelModal(true);
+    });
+    dom.cancelDialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      closeCancelModal(true);
+    });
+    dom.cancelDialog.addEventListener("click", function (event) {
+      if (event.target === dom.cancelDialog) {
+        closeCancelModal(true);
+      }
+    });
+
+    renderLabTabs();
+    renderSchedule();
+  }
+
+  init();
+})();
