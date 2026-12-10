@@ -649,6 +649,46 @@
       border-color: #ffff00;
     }
 
+    .btn-cancel-reserve {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      min-width: max(44px, 2.75rem);
+      min-height: max(44px, 2.75rem);
+      padding: 0.625rem 1rem;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--status-res-text);
+      background-color: var(--bg-surface);
+      border: 2px solid var(--status-res-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-cancel-reserve:hover {
+      background-color: var(--status-res-border);
+      color: #ffffff;
+    }
+
+    .btn-cancel-reserve:active {
+      transform: translateY(1px);
+    }
+
+    html.high-contrast .btn-cancel-reserve {
+      color: #ff9e9e;
+      background-color: #000000;
+      border-color: #ff9e9e;
+    }
+
+    html.high-contrast .btn-cancel-reserve:hover {
+      background-color: #ff9e9e;
+      color: #000000;
+    }
+
     .slot-card:focus {
       outline: none;
     }
@@ -701,6 +741,23 @@
     html.high-contrast .reserve-dialog__header {
       background-color: #000000;
       border-bottom-color: #ffffff;
+    }
+
+    .reserve-dialog__header--danger {
+      background-color: #9a3412;
+    }
+
+    html.high-contrast .reserve-dialog__header--danger {
+      background-color: #000000;
+      border-bottom-color: #ff9e9e;
+    }
+
+    .reserve-dialog__header--danger .reserve-dialog__subtitle {
+      color: #ffedd5;
+    }
+
+    html.high-contrast .reserve-dialog__header--danger .reserve-dialog__subtitle {
+      color: #ff9e9e;
     }
 
     .reserve-dialog__title {
@@ -760,6 +817,16 @@
     html.high-contrast .modal-context {
       background-color: #0d0d0d;
       border-color: #ffffff;
+    }
+
+    .modal-context--danger {
+      background-color: var(--status-res-bg);
+      border-color: var(--status-res-border);
+    }
+
+    html.high-contrast .modal-context--danger {
+      background-color: #0d0d0d;
+      border-color: #ff9e9e;
     }
 
     .modal-context__item {
@@ -848,7 +915,8 @@
     }
 
     .btn-secondary,
-    .btn-primary {
+    .btn-primary,
+    .btn-danger {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -887,6 +955,26 @@
 
     html.high-contrast .btn-primary {
       border-color: #ffff00;
+    }
+
+    .btn-danger {
+      color: #ffffff;
+      background-color: #b91c1c;
+      border: 2px solid #7f1d1d;
+    }
+
+    .btn-danger:hover {
+      background-color: #991b1b;
+    }
+
+    html.high-contrast .btn-danger {
+      color: #000000;
+      background-color: #ff9e9e;
+      border-color: #ff9e9e;
+    }
+
+    html.high-contrast .btn-danger:hover {
+      background-color: #fecaca;
     }
 
     /* Toast acessível (aria-live="polite") */
@@ -935,6 +1023,26 @@
 
     html.high-contrast .toast-item__icon {
       color: #7dff9b;
+    }
+
+    .toast-item--neutral {
+      background-color: #1e293b;
+      border-color: #475569;
+      border-left-color: #fb923c;
+    }
+
+    .toast-item--neutral .toast-item__icon {
+      color: #fdba74;
+    }
+
+    html.high-contrast .toast-item--neutral {
+      background-color: #000000;
+      border-color: #ffff00;
+      border-left-color: #ffff00;
+    }
+
+    html.high-contrast .toast-item--neutral .toast-item__icon {
+      color: #ffff00;
     }
 
     .toast-item__message {
@@ -1278,6 +1386,63 @@
     </div>
   </dialog>
 
+  <!-- Modal Acessível de Confirmação de Cancelamento -->
+  <dialog
+    id="modal-cancelamento"
+    class="reserve-dialog"
+    aria-labelledby="modal-cancelamento-titulo"
+    aria-describedby="modal-cancelamento-desc"
+  >
+    <div class="reserve-dialog__header reserve-dialog__header--danger">
+      <div>
+        <h2 id="modal-cancelamento-titulo" class="reserve-dialog__title">Confirmar Cancelamento</h2>
+        <p id="modal-cancelamento-desc" class="reserve-dialog__subtitle">
+          Tem certeza de que deseja cancelar esta reserva? O horário voltará a ficar disponível.
+        </p>
+      </div>
+      <button
+        type="button"
+        id="btn-fechar-cancelamento"
+        class="btn-dialog-close"
+        aria-label="Fechar janela de confirmação de cancelamento"
+      >
+        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="reserve-dialog__body">
+      <dl class="modal-context modal-context--danger" aria-label="Dados da reserva selecionada para cancelamento">
+        <div class="modal-context__item">
+          <dt class="modal-context__label">Laboratório</dt>
+          <dd id="cancel-lab-nome" class="modal-context__value">—</dd>
+        </div>
+        <div class="modal-context__item">
+          <dt class="modal-context__label">Horário</dt>
+          <dd id="cancel-slot-horario" class="modal-context__value">—</dd>
+        </div>
+        <div class="modal-context__item">
+          <dt class="modal-context__label">Matéria / Disciplina</dt>
+          <dd id="cancel-slot-disciplina" class="modal-context__value">—</dd>
+        </div>
+        <div class="modal-context__item">
+          <dt class="modal-context__label">Professor Responsável</dt>
+          <dd id="cancel-slot-professor" class="modal-context__value">—</dd>
+        </div>
+      </dl>
+
+      <div class="reserve-dialog__actions">
+        <button type="button" id="btn-manter-reserva" class="btn-secondary">
+          Manter Reserva
+        </button>
+        <button type="button" id="btn-confirmar-cancelamento" class="btn-danger">
+          Confirmar Cancelamento
+        </button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Região de Toast Acessível -->
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
@@ -1485,7 +1650,9 @@
       let currentFontScale = FONT_LIMITS.defaultScale;
       let isHighContrast = false;
       let pendingReservation = null;
+      let pendingCancellation = null;
       let lastFocusedTrigger = null;
+      let lastFocusedCancelTrigger = null;
       let toastTimerId = null;
 
       // Referências DOM
@@ -1508,6 +1675,14 @@
         errorSubject: document.getElementById("erro-disciplina"),
         btnCloseModal: document.getElementById("btn-fechar-modal"),
         btnCancelModal: document.getElementById("btn-cancelar-reserva"),
+        cancelDialog: document.getElementById("modal-cancelamento"),
+        cancelLabName: document.getElementById("cancel-lab-nome"),
+        cancelSlotTime: document.getElementById("cancel-slot-horario"),
+        cancelSubject: document.getElementById("cancel-slot-disciplina"),
+        cancelProfessor: document.getElementById("cancel-slot-professor"),
+        btnCloseCancelModal: document.getElementById("btn-fechar-cancelamento"),
+        btnKeepReservation: document.getElementById("btn-manter-reserva"),
+        btnConfirmCancellation: document.getElementById("btn-confirmar-cancelamento"),
         btnFontDecrease: document.getElementById("btn-font-decrease"),
         btnFontIncrease: document.getElementById("btn-font-increase"),
         fontScaleIndicator: document.getElementById("font-scale-indicator"),
@@ -1585,7 +1760,7 @@
       }
 
       // Toast visual acessível (aria-live="polite")
-      function showToast(message) {
+      function showToast(message, variant) {
         if (toastTimerId) {
           window.clearTimeout(toastTimerId);
           toastTimerId = null;
@@ -1593,14 +1768,15 @@
 
         dom.toastRegion.innerHTML = "";
 
+        const isNeutral = variant === "neutral";
         const toast = document.createElement("div");
-        toast.className = "toast-item";
+        toast.className = "toast-item" + (isNeutral ? " toast-item--neutral" : "");
         toast.setAttribute("role", "status");
 
         const iconWrap = document.createElement("span");
         iconWrap.className = "toast-item__icon";
         iconWrap.setAttribute("aria-hidden", "true");
-        iconWrap.appendChild(createStatusSvg(true));
+        iconWrap.appendChild(isNeutral ? createAlertSvg() : createStatusSvg(true));
 
         const text = document.createElement("p");
         text.className = "toast-item__message";
@@ -1721,6 +1897,24 @@
 
         svg.appendChild(rect);
         svg.appendChild(hooks);
+        return svg;
+      }
+
+      function createCalendarCancelSvg() {
+        const svg = createSvgElement(17, 17, 2);
+
+        const rect = document.createElementNS(SVG_NS, "rect");
+        rect.setAttribute("x", "3");
+        rect.setAttribute("y", "4");
+        rect.setAttribute("width", "18");
+        rect.setAttribute("height", "18");
+        rect.setAttribute("rx", "2");
+
+        const paths = document.createElementNS(SVG_NS, "path");
+        paths.setAttribute("d", "M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4");
+
+        svg.appendChild(rect);
+        svg.appendChild(paths);
         return svg;
       }
 
@@ -1915,10 +2109,10 @@
         li.appendChild(top);
         li.appendChild(details);
 
-        if (isAvailable) {
-          const actions = document.createElement("div");
-          actions.className = "slot-card__actions";
+        const actions = document.createElement("div");
+        actions.className = "slot-card__actions";
 
+        if (isAvailable) {
           const reserveBtn = document.createElement("button");
           reserveBtn.type = "button";
           reserveBtn.className = "btn-reserve";
@@ -1942,8 +2136,34 @@
           });
 
           actions.appendChild(reserveBtn);
-          li.appendChild(actions);
+        } else {
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-cancel-reserve";
+          cancelBtn.setAttribute(
+            "aria-label",
+            "Cancelar reserva do horário " +
+              timeDef.time +
+              " (" +
+              timeDef.period +
+              ") no " +
+              lab.name +
+              (entry.subject ? " — " + entry.subject : "")
+          );
+          cancelBtn.appendChild(createCalendarCancelSvg());
+
+          const btnLabel = document.createElement("span");
+          btnLabel.textContent = "Cancelar Reserva";
+          cancelBtn.appendChild(btnLabel);
+
+          cancelBtn.addEventListener("click", function () {
+            openCancelModal(lab, timeDef, entry, cancelBtn);
+          });
+
+          actions.appendChild(cancelBtn);
         }
+
+        li.appendChild(actions);
 
         return li;
       }
@@ -2225,6 +2445,105 @@
         );
       }
 
+      // Modal de Confirmação de Cancelamento
+      function openCancelModal(lab, timeDef, entry, triggerBtn) {
+        pendingCancellation = {
+          labId: lab.id,
+          labName: lab.name,
+          slotId: timeDef.id,
+          slotTime: timeDef.time,
+          slotPeriod: timeDef.period
+        };
+        lastFocusedCancelTrigger = triggerBtn;
+
+        dom.cancelLabName.textContent = lab.name;
+        dom.cancelSlotTime.textContent = timeDef.time + " (" + timeDef.period + ")";
+        dom.cancelSubject.textContent = entry.subject || "Não informada";
+        dom.cancelProfessor.textContent = entry.professor || "Não informado";
+
+        if (typeof dom.cancelDialog.showModal === "function") {
+          dom.cancelDialog.showModal();
+        } else {
+          dom.cancelDialog.setAttribute("open", "open");
+        }
+
+        // Foca a ação segura ("Manter Reserva") para prevenir confirmação acidental
+        dom.btnKeepReservation.focus();
+      }
+
+      function closeCancelModal(restoreTriggerFocus) {
+        if (dom.cancelDialog.open) {
+          if (typeof dom.cancelDialog.close === "function") {
+            dom.cancelDialog.close();
+          } else {
+            dom.cancelDialog.removeAttribute("open");
+          }
+        }
+
+        if (
+          restoreTriggerFocus &&
+          lastFocusedCancelTrigger &&
+          document.body.contains(lastFocusedCancelTrigger)
+        ) {
+          lastFocusedCancelTrigger.focus();
+        }
+
+        pendingCancellation = null;
+        if (restoreTriggerFocus) {
+          lastFocusedCancelTrigger = null;
+        }
+      }
+
+      function handleConfirmCancellation() {
+        if (!pendingCancellation) return;
+
+        const targetLab = labsData.find(function (lab) {
+          return lab.id === pendingCancellation.labId;
+        });
+
+        if (!targetLab) {
+          closeCancelModal(true);
+          return;
+        }
+
+        const targetSlot = targetLab.slots.find(function (slot) {
+          return slot.slotId === pendingCancellation.slotId;
+        });
+
+        if (targetSlot) {
+          targetSlot.status = "Disponível";
+          targetSlot.professor = "";
+          targetSlot.subject = "";
+        }
+
+        writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+
+        const cancelledLabName = pendingCancellation.labName;
+        const cancelledSlotId = pendingCancellation.slotId;
+        const cancelledSlotTime = pendingCancellation.slotTime;
+
+        closeCancelModal(false);
+        lastFocusedCancelTrigger = null;
+
+        renderSchedule();
+
+        const updatedCard = dom.scheduleShifts.querySelector(
+          '[data-slot-id="' + cancelledSlotId + '"]'
+        );
+        if (updatedCard) {
+          updatedCard.focus();
+        }
+
+        showToast(
+          "Reserva cancelada: " +
+            cancelledLabName +
+            " (" +
+            cancelledSlotTime +
+            ") agora está disponível.",
+          "neutral"
+        );
+      }
+
       // Controles de Acessibilidade: Fonte (A+ / A-)
       function applyFontScale(scale, shouldAnnounce) {
         currentFontScale = Math.min(
@@ -2331,6 +2650,23 @@
         dom.inputSubject.addEventListener("input", function () {
           if (dom.inputSubject.value.trim()) {
             setFieldError(dom.inputSubject, dom.errorSubject, "");
+          }
+        });
+
+        dom.btnConfirmCancellation.addEventListener("click", handleConfirmCancellation);
+        dom.btnKeepReservation.addEventListener("click", function () {
+          closeCancelModal(true);
+        });
+        dom.btnCloseCancelModal.addEventListener("click", function () {
+          closeCancelModal(true);
+        });
+        dom.cancelDialog.addEventListener("cancel", function (event) {
+          event.preventDefault();
+          closeCancelModal(true);
+        });
+        dom.cancelDialog.addEventListener("click", function (event) {
+          if (event.target === dom.cancelDialog) {
+            closeCancelModal(true);
           }
         });
 
