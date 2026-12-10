@@ -36,8 +36,4 @@ Aplicação web responsiva e acessível para consulta, solicitação e autoriza�
 
 ---
 
-## 🚀 Como Executar Localmente
 
-1. Clone este repositório ou baixe os arquivos:
-   ```bash
-   git clone [https://github.com/esterx10/reserva-laboratorios-ifpi.git](https://github.com/esterx10/reserva-laboratorios-ifpi.git)
