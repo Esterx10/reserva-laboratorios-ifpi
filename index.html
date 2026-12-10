@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Reserva de Horários dos Laboratórios</title>
+  <style>
+    :root {
+      /* Escala tipográfica base controlada pelos botões A+ / A- */
+      font-size: 100%;
+
+      /* Paleta padrão (WCAG 2.1 AA >= 4.5:1 para textos e >= 3:1 para bordas/controles) */
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-a11y: #0f172a;
+      --text-a11y: #f8fafc;
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+
+      --border-default: #cbd5e1;
+      --border-strong: #64748b;
+
+      --accent-primary: #1d4ed8;
+      --accent-primary-hover: #1e40af;
+      --accent-primary-text: #ffffff;
+      --accent-soft: #eff6ff;
+
+      /* Estados: Disponível e Reservado */
+      --status-avail-bg: #dcfce7;
+      --status-avail-text: #14532d;
+      --status-avail-border: #15803d;
+
+      --status-res-bg: #fee2e2;
+      --status-res-text: #7f1d1d;
+      --status-res-border: #b91c1c;
+
+      --focus-ring: #1d4ed8;
+      --focus-ring-on-dark: #facc15;
+
+      --radius-sm: 0.375rem;
+      --radius-md: 0.625rem;
+      --radius-lg: 0.875rem;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Modo Alto Contraste (eMAG / WCAG AAA >= 7:1) */
+    html.high-contrast {
+      --bg-page: #000000;
+      --bg-surface: #000000;
+      --bg-subtle: #111111;
+      --bg-a11y: #000000;
+      --text-a11y: #ffffff;
+
+      --text-primary: #ffffff;
+      --text-secondary: #ffffff;
+      --text-muted: #e5e5e5;
+
+      --border-default: #ffffff;
+      --border-strong: #ffffff;
+
+      --accent-primary: #ffff00;
+      --accent-primary-hover: #fde047;
+      --accent-primary-text: #000000;
+      --accent-soft: #1a1a00;
+
+      --status-avail-bg: #000000;
+      --status-avail-text: #7dff9b;
+      --status-avail-border: #7dff9b;
+
+      --status-res-bg: #000000;
+      --status-res-text: #ff9e9e;
+      --status-res-border: #ff9e9e;
+
+      --focus-ring: #ffff00;
+      --focus-ring-on-dark: #ffff00;
+
+      --shadow-sm: none;
+      --shadow-md: none;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Link de salto (Skip Link) para navegação por teclado */
+    .skip-link {
+      position: absolute;
+      top: -100%;
+      left: 1rem;
+      z-index: 1000;
+      padding: 0.75rem 1.25rem;
+      background-color: var(--accent-primary);
+      color: var(--accent-primary-text);
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--bg-surface);
+    }
+
+    .skip-link:focus-visible {
+      top: 0.75rem;
+      outline: 3px solid var(--focus-ring-on-dark);
+      outline-offset: 2px;
+    }
+
+    /* Utilitário visualmente oculto mantendo acessibilidade para leitores de tela */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Foco visível global */
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 68rem;
+      margin-inline: auto;
+      padding-inline: 1rem;
+    }
+
+    /* Barra de Acessibilidade */
+    .a11y-bar {
+      background-color: var(--bg-a11y);
+      color: var(--text-a11y);
+      border-bottom: 1px solid var(--border-default);
+      padding-block: 0.5rem;
+    }
+
+    .a11y-bar__inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem;
+    }
+
+    .a11y-bar__label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .a11y-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .a11y-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      min-height: 2.25rem;
+      padding: 0.375rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-a11y);
+      background-color: transparent;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .a11y-btn:hover {
+      background-color: rgba(255, 255, 255, 0.16);
+      border-color: #ffffff;
+    }
+
+    .a11y-btn:focus-visible {
+      outline: 3px solid var(--focus-ring-on-dark);
+      outline-offset: 2px;
+    }
+
+    .a11y-btn[aria-pressed="true"] {
+      background-color: #ffff00;
+      color: #000000;
+      border-color: #ffff00;
+    }
+
+    .a11y-font-status {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding-inline: 0.25rem;
+      color: var(--text-a11y);
+    }
+
+    /* Cabeçalho Principal */
+    .site-header {
+      background-color: var(--bg-surface);
+      border-bottom: 2px solid var(--border-default);
+      padding-block: 1.5rem;
+    }
+
+    .site-header h1 {
+      margin: 0;
+      font-size: clamp(1.375rem, 2.5vw + 0.75rem, 2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text-primary);
+    }
+
+    .site-subtitle {
+      margin: 0.5rem 0 0;
+      font-size: 1rem;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    /* Conteúdo Principal */
+    .main-content {
+      flex: 1;
+      padding-block: 1.5rem 2.5rem;
+    }
+
+    .main-content:focus {
+      outline: none;
+    }
+
+    /* Seletor de Laboratórios (Abas WAI-ARIA) */
+    .lab-selector-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .section-heading {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .lab-tablist {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.625rem;
+    }
+
+    .lab-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 2.875rem;
+      padding: 0.625rem 1rem;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+      border: 2px solid var(--border-default);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .lab-tab:hover {
+      border-color: var(--accent-primary);
+      background-color: var(--accent-soft);
+    }
+
+    .lab-tab[aria-selected="true"] {
+      background-color: var(--accent-primary);
+      color: var(--accent-primary-text);
+      border-color: var(--accent-primary);
+    }
+
+    html.high-contrast .lab-tab[aria-selected="true"] {
+      box-shadow: inset 0 0 0 2px var(--accent-primary-text);
+    }
+
+    /* Painel da Grade Horária */
+    .schedule-panel {
+      background-color: var(--bg-surface);
+      border: 2px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .schedule-panel__header {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1.25rem 1rem;
+      background-color: var(--bg-subtle);
+      border-bottom: 2px solid var(--border-default);
+    }
+
+    .schedule-panel__title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .schedule-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.625rem;
+    }
+
+    .summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      border-radius: 9999px;
+      border: 1.5px solid;
+    }
+
+    .summary-pill--available {
+      background-color: var(--status-avail-bg);
+      color: var(--status-avail-text);
+      border-color: var(--status-avail-border);
+    }
+
+    .summary-pill--reserved {
+      background-color: var(--status-res-bg);
+      color: var(--status-res-text);
+      border-color: var(--status-res-border);
+    }
+
+    /* Tabela semântica responsiva (Cards no Mobile -> Tabela no Desktop) */
+    .schedule-table-wrap {
+      padding: 1rem;
+    }
+
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    /* Cabeçalho da tabela: visível somente para leitores de tela no mobile */
+    .schedule-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .schedule-table tbody {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.875rem;
+    }
+
+    .schedule-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.625rem;
+      padding: 1rem;
+      background-color: var(--bg-subtle);
+      border: 2px solid var(--border-default);
+      border-left-width: 6px;
+      border-radius: var(--radius-md);
+    }
+
+    .schedule-row--available {
+      border-left-color: var(--status-avail-border);
+    }
+
+    .schedule-row--reserved {
+      border-left-color: var(--status-res-border);
+      border-left-style: solid;
+    }
+
+    .schedule-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 0;
+      text-align: left;
+      font-weight: 400;
+    }
+
+    .cell-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .slot-time {
+      display: block;
+      font-size: 1.0625rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slot-period {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4375rem;
+      width: fit-content;
+      padding: 0.3125rem 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 800;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid;
+    }
+
+    .status-badge--available {
+      background-color: var(--status-avail-bg);
+      color: var(--status-avail-text);
+      border-color: var(--status-avail-border);
+    }
+
+    .status-badge--reserved {
+      background-color: var(--status-res-bg);
+      color: var(--status-res-text);
+      border-color: var(--status-res-border);
+    }
+
+    .cell-value {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .cell-value--empty {
+      font-weight: 500;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* Rodapé */
+    .site-footer {
+      margin-top: auto;
+      background-color: var(--bg-surface);
+      border-top: 2px solid var(--border-default);
+      padding-block: 1.25rem;
+    }
+
+    .site-footer__inner {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.875rem;
+    }
+
+    .footer-info {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .btn-restore {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      min-height: 2.375rem;
+      padding: 0.375rem 0.875rem;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background-color: var(--bg-subtle);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-restore:hover {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      border-color: var(--text-primary);
+    }
+
+    /* Breakpoints Responsivos (Mobile-First) */
+    @media (min-width: 48rem) {
+      .container {
+        padding-inline: 1.5rem;
+      }
+
+      .lab-tablist {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .schedule-panel__header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.25rem 1.5rem;
+      }
+
+      .schedule-table-wrap {
+        padding: 0;
+      }
+
+      /* Restaura exibição tabular completa em telas médias e grandes */
+      .schedule-table thead {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+      }
+
+      .schedule-table thead th {
+        padding: 0.875rem 1.25rem;
+        text-align: left;
+        font-size: 0.8125rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+        background-color: var(--bg-subtle);
+        border-bottom: 2px solid var(--border-default);
+      }
+
+      .schedule-table tbody {
+        display: table-row-group;
+      }
+
+      .schedule-row {
+        display: table-row;
+        padding: 0;
+        background-color: var(--bg-surface);
+        border: 0;
+        border-bottom: 1px solid var(--border-default);
+        border-radius: 0;
+      }
+
+      .schedule-row:last-child {
+        border-bottom: 0;
+      }
+
+      .schedule-row:hover {
+        background-color: var(--bg-subtle);
+      }
+
+      .schedule-cell {
+        display: table-cell;
+        vertical-align: middle;
+        padding: 1rem 1.25rem;
+      }
+
+      .schedule-row--available th.schedule-cell:first-child {
+        border-left: 5px solid var(--status-avail-border);
+      }
+
+      .schedule-row--reserved th.schedule-cell:first-child {
+        border-left: 5px solid var(--status-res-border);
+      }
+
+      .cell-label {
+        display: none;
+      }
+
+      .site-footer__inner {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link">Ir para o conteúdo principal</a>
+
+  <!-- Barra de Acessibilidade -->
+  <div class="a11y-bar" role="region" aria-label="Barra de acessibilidade">
+    <div class="container a11y-bar__inner">
+      <span class="a11y-bar__label">Acessibilidade</span>
+      <div class="a11y-controls">
+        <button
+          type="button"
+          id="btn-font-decrease"
+          class="a11y-btn"
+          aria-label="Diminuir tamanho da fonte"
+          title="Diminuir tamanho da fonte"
+        >
+          <span aria-hidden="true">A-</span>
+        </button>
+
+        <span id="font-scale-indicator" class="a11y-font-status" aria-hidden="true">100%</span>
+
+        <button
+          type="button"
+          id="btn-font-increase"
+          class="a11y-btn"
+          aria-label="Aumentar tamanho da fonte"
+          title="Aumentar tamanho da fonte"
+        >
+          <span aria-hidden="true">A+</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-high-contrast"
+          class="a11y-btn"
+          aria-pressed="false"
+        >
+          <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"></path>
+          </svg>
+          <span>Alto Contraste</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="site-header">
+    <div class="container">
+      <h1>Sistema de Reserva de Horários dos Laboratórios</h1>
+      <p class="site-subtitle">Consulta e agendamento diário dos laboratórios (07:00 às 17:20)</p>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main id="conteudo-principal" class="main-content" tabindex="-1">
+    <div class="container">
+      <!-- Seletor de Laboratórios -->
+      <section class="lab-selector-section" aria-labelledby="titulo-seletor">
+        <h2 id="titulo-seletor" class="section-heading">Selecione o laboratório para consultar a agenda</h2>
+        <div id="lab-tablist" class="lab-tablist" role="tablist" aria-label="Laboratórios disponíveis">
+          <!-- Abas geradas dinamicamente via JavaScript -->
+        </div>
+      </section>
+
+      <!-- Grade Horária do Laboratório Selecionado -->
+      <section
+        id="painel-agenda"
+        class="schedule-panel"
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby="tab-lab-1"
+      >
+        <div class="schedule-panel__header">
+          <h2 id="titulo-agenda" class="schedule-panel__title">Laboratório 01 — Grade Horária Diária</h2>
+          <div id="resumo-agenda" class="schedule-summary" aria-label="Resumo de ocupação do laboratório">
+            <!-- Resumo preenchido dinamicamente -->
+          </div>
+        </div>
+
+        <div class="schedule-table-wrap">
+          <table class="schedule-table" role="table">
+            <caption id="caption-agenda" class="sr-only">
+              Horários do Laboratório 01 das 07:00 às 17:20
+            </caption>
+            <thead>
+              <tr role="row">
+                <th scope="col" role="columnheader">Horário</th>
+                <th scope="col" role="columnheader">Estado</th>
+                <th scope="col" role="columnheader">Matéria / Disciplina</th>
+                <th scope="col" role="columnheader">Professor Responsável</th>
+              </tr>
+            </thead>
+            <tbody id="grade-horaria-body" role="rowgroup">
+              <!-- Linhas / cards preenchidos dinamicamente -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Região de anúncios acessíveis para leitores de tela -->
+      <div id="live-feedback" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p class="footer-info">Agenda diária de ocupação dos laboratórios (07:00 às 17:20).</p>
+      <button type="button" id="btn-restore-data" class="btn-restore">
+        <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span>Restaurar Dados Iniciais</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        schedule: "lab_schedule_data_v1",
+        fontScale: "lab_a11y_font_scale_v1",
+        highContrast: "lab_a11y_high_contrast_v1"
+      };
+
+      const FONT_LIMITS = {
+        min: 80,
+        max: 150,
+        step: 10,
+        defaultScale: 100
+      };
+
+      const TIME_SLOTS = [
+        { id: "slot-1", time: "07:00 - 08:40", period: "1º Horário - Manhã" },
+        { id: "slot-2", time: "08:50 - 10:30", period: "2º Horário - Manhã" },
+        { id: "slot-3", time: "10:40 - 12:20", period: "3º Horário - Manhã" },
+        { id: "slot-4", time: "13:30 - 15:10", period: "1º Horário - Tarde" },
+        { id: "slot-5", time: "15:20 - 17:20", period: "2º Horário - Tarde" }
+      ];
+
+      const INITIAL_LABS_DATA = [
+        {
+          id: "lab-1",
+          name: "Laboratório 01",
+          slots: [
+            {
+              slotId: "slot-1",
+              status: "Reservado",
+              subject: "Algoritmos e Programação I",
+              professor: "Prof. Carlos Eduardo Mendes"
+            },
+            {
+              slotId: "slot-2",
+              status: "Reservado",
+              subject: "Algoritmos e Programação I",
+              professor: "Prof. Carlos Eduardo Mendes"
+            },
+            {
+              slotId: "slot-3",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-4",
+              status: "Reservado",
+              subject: "Banco de Dados Relacionais",
+              professor: "Profa. Mariana Alves Costa"
+            },
+            {
+              slotId: "slot-5",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            }
+          ]
+        },
+        {
+          id: "lab-2",
+          name: "Laboratório 02",
+          slots: [
+            {
+              slotId: "slot-1",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-2",
+              status: "Reservado",
+              subject: "Desenvolvimento Web Front-end",
+              professor: "Profa. Fernanda Lima Rocha"
+            },
+            {
+              slotId: "slot-3",
+              status: "Reservado",
+              subject: "Desenvolvimento Web Front-end",
+              professor: "Profa. Fernanda Lima Rocha"
+            },
+            {
+              slotId: "slot-4",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-5",
+              status: "Reservado",
+              subject: "Engenharia de Software II",
+              professor: "Prof. Ricardo Nogueira Silva"
+            }
+          ]
+        },
+        {
+          id: "lab-3",
+          name: "Laboratório 03",
+          slots: [
+            {
+              slotId: "slot-1",
+              status: "Reservado",
+              subject: "Redes de Computadores",
+              professor: "Prof. Antônio Marcos Pereira"
+            },
+            {
+              slotId: "slot-2",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-3",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-4",
+              status: "Reservado",
+              subject: "Sistemas Operacionais",
+              professor: "Prof. Antônio Marcos Pereira"
+            },
+            {
+              slotId: "slot-5",
+              status: "Reservado",
+              subject: "Segurança da Informação",
+              professor: "Profa. Juliana Ferreira Dias"
+            }
+          ]
+        },
+        {
+          id: "lab-4",
+          name: "Laboratório 04",
+          slots: [
+            {
+              slotId: "slot-1",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-2",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-3",
+              status: "Reservado",
+              subject: "Inteligência Artificial Aplicada",
+              professor: "Prof. Lucas Henrique Barros"
+            },
+            {
+              slotId: "slot-4",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            },
+            {
+              slotId: "slot-5",
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            }
+          ]
+        }
+      ];
+
+      // Estado da aplicação
+      let labsData = [];
+      let activeLabId = "lab-1";
+      let currentFontScale = FONT_LIMITS.defaultScale;
+      let isHighContrast = false;
+
+      // Referências DOM
+      const dom = {
+        html: document.documentElement,
+        tablist: document.getElementById("lab-tablist"),
+        schedulePanel: document.getElementById("painel-agenda"),
+        scheduleTitle: document.getElementById("titulo-agenda"),
+        scheduleSummary: document.getElementById("resumo-agenda"),
+        scheduleCaption: document.getElementById("caption-agenda"),
+        scheduleBody: document.getElementById("grade-horaria-body"),
+        liveFeedback: document.getElementById("live-feedback"),
+        btnFontDecrease: document.getElementById("btn-font-decrease"),
+        btnFontIncrease: document.getElementById("btn-font-increase"),
+        fontScaleIndicator: document.getElementById("font-scale-indicator"),
+        btnHighContrast: document.getElementById("btn-high-contrast"),
+        btnRestoreData: document.getElementById("btn-restore-data")
+      };
+
+      // Utilitários de armazenamento seguro
+      function cloneInitialData() {
+        return JSON.parse(JSON.stringify(INITIAL_LABS_DATA));
+      }
+
+      function readStorage(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (_err) {
+          // Mantém funcionamento em memória caso localStorage esteja bloqueado
+        }
+      }
+
+      function loadOrSeedScheduleData() {
+        const raw = readStorage(STORAGE_KEYS.schedule);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === INITIAL_LABS_DATA.length) {
+              return parsed;
+            }
+          } catch (_err) {
+            // Ignora JSON inválido e restaura dados iniciais
+          }
+        }
+        const initial = cloneInitialData();
+        writeStorage(STORAGE_KEYS.schedule, JSON.stringify(initial));
+        return initial;
+      }
+
+      // Anúncio acessível na região aria-live="polite"
+      function announce(message) {
+        dom.liveFeedback.textContent = "";
+        window.requestAnimationFrame(function () {
+          dom.liveFeedback.textContent = message;
+        });
+      }
+
+      // Ícones SVG inline acessíveis (sempre acompanhados de texto explícito)
+      function createStatusSvg(isAvailable) {
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        svg.setAttribute("width", "16");
+        svg.setAttribute("height", "16");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2.25");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+
+        if (isAvailable) {
+          const circle = document.createElementNS(svgNS, "circle");
+          circle.setAttribute("cx", "12");
+          circle.setAttribute("cy", "12");
+          circle.setAttribute("r", "9");
+
+          const check = document.createElementNS(svgNS, "path");
+          check.setAttribute("d", "m9 12 2 2 4-4");
+
+          svg.appendChild(circle);
+          svg.appendChild(check);
+        } else {
+          const rect = document.createElementNS(svgNS, "rect");
+          rect.setAttribute("x", "4");
+          rect.setAttribute("y", "11");
+          rect.setAttribute("width", "16");
+          rect.setAttribute("height", "10");
+          rect.setAttribute("rx", "2");
+
+          const shackle = document.createElementNS(svgNS, "path");
+          shackle.setAttribute("d", "M8 11V7a4 4 0 0 1 8 0v4");
+
+          svg.appendChild(rect);
+          svg.appendChild(shackle);
+        }
+
+        return svg;
+      }
+
+      // Renderização das abas de laboratórios
+      function renderLabTabs() {
+        dom.tablist.innerHTML = "";
+
+        labsData.forEach(function (lab) {
+          const isSelected = lab.id === activeLabId;
+          const tab = document.createElement("button");
+          tab.type = "button";
+          tab.id = "tab-" + lab.id;
+          tab.className = "lab-tab";
+          tab.setAttribute("role", "tab");
+          tab.setAttribute("aria-selected", String(isSelected));
+          tab.setAttribute("aria-controls", "painel-agenda");
+          tab.setAttribute("tabindex", isSelected ? "0" : "-1");
+          tab.dataset.labId = lab.id;
+          tab.textContent = lab.name;
+
+          tab.addEventListener("click", function () {
+            selectLab(lab.id, false);
+          });
+
+          tab.addEventListener("keydown", handleTabKeydown);
+          dom.tablist.appendChild(tab);
+        });
+      }
+
+      function handleTabKeydown(event) {
+        const tabs = Array.from(dom.tablist.querySelectorAll('[role="tab"]'));
+        const currentIndex = tabs.indexOf(event.currentTarget);
+        if (currentIndex === -1) return;
+
+        let nextIndex = null;
+
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+          nextIndex = (currentIndex + 1) % tabs.length;
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+          nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+        } else if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = tabs.length - 1;
+        }
+
+        if (nextIndex !== null) {
+          event.preventDefault();
+          const targetTab = tabs[nextIndex];
+          selectLab(targetTab.dataset.labId, true);
+        }
+      }
+
+      function selectLab(labId, moveFocus) {
+        if (activeLabId === labId) return;
+        activeLabId = labId;
+        renderLabTabs();
+        const summary = renderSchedule();
+
+        if (moveFocus) {
+          const activeTab = document.getElementById("tab-" + activeLabId);
+          if (activeTab) activeTab.focus();
+        }
+
+        announce(formatLabSummaryAnnouncement(summary));
+      }
+
+      function formatLabSummaryAnnouncement(summary, prefix) {
+        const availLabel =
+          summary.availableCount === 1
+            ? "1 horário disponível"
+            : summary.availableCount + " horários disponíveis";
+        const resLabel =
+          summary.reservedCount === 1
+            ? "1 reservado"
+            : summary.reservedCount + " reservados";
+        return (
+          (prefix ? prefix + " " : "") +
+          "Exibindo agenda do " +
+          summary.labName +
+          ": " +
+          availLabel +
+          " e " +
+          resLabel +
+          "."
+        );
+      }
+
+      // Renderização da grade horária do laboratório ativo
+      function renderSchedule() {
+        const activeLab =
+          labsData.find(function (lab) {
+            return lab.id === activeLabId;
+          }) || labsData[0];
+
+        dom.schedulePanel.setAttribute("aria-labelledby", "tab-" + activeLab.id);
+        dom.scheduleTitle.textContent = activeLab.name + " — Grade Horária Diária";
+        dom.scheduleCaption.textContent =
+          "Horários do " + activeLab.name + " das 07:00 às 17:20";
+
+        let availableCount = 0;
+        let reservedCount = 0;
+
+        dom.scheduleBody.innerHTML = "";
+
+        TIME_SLOTS.forEach(function (timeDef) {
+          const entry =
+            activeLab.slots.find(function (item) {
+              return item.slotId === timeDef.id;
+            }) || {
+              slotId: timeDef.id,
+              status: "Disponível",
+              subject: "",
+              professor: ""
+            };
+
+          const isAvailable = entry.status === "Disponível";
+          if (isAvailable) {
+            availableCount += 1;
+          } else {
+            reservedCount += 1;
+          }
+
+          const tr = document.createElement("tr");
+          tr.setAttribute("role", "row");
+          tr.className =
+            "schedule-row " +
+            (isAvailable ? "schedule-row--available" : "schedule-row--reserved");
+
+          // Coluna 1: Horário (rowheader)
+          const thTime = document.createElement("th");
+          thTime.setAttribute("scope", "row");
+          thTime.setAttribute("role", "rowheader");
+          thTime.className = "schedule-cell";
+
+          const lblTime = document.createElement("span");
+          lblTime.className = "cell-label";
+          lblTime.setAttribute("aria-hidden", "true");
+          lblTime.textContent = "Horário";
+
+          const strongTime = document.createElement("span");
+          strongTime.className = "slot-time";
+          strongTime.textContent = timeDef.time;
+
+          const spanPeriod = document.createElement("span");
+          spanPeriod.className = "slot-period";
+          spanPeriod.textContent = timeDef.period;
+
+          thTime.appendChild(lblTime);
+          thTime.appendChild(strongTime);
+          thTime.appendChild(spanPeriod);
+
+          // Coluna 2: Estado (Cor + Ícone SVG + Texto explícito)
+          const tdStatus = document.createElement("td");
+          tdStatus.setAttribute("role", "cell");
+          tdStatus.className = "schedule-cell";
+
+          const lblStatus = document.createElement("span");
+          lblStatus.className = "cell-label";
+          lblStatus.setAttribute("aria-hidden", "true");
+          lblStatus.textContent = "Estado";
+
+          const badge = document.createElement("span");
+          badge.className =
+            "status-badge " +
+            (isAvailable ? "status-badge--available" : "status-badge--reserved");
+          badge.appendChild(createStatusSvg(isAvailable));
+
+          const statusText = document.createElement("span");
+          statusText.textContent = isAvailable ? "Disponível" : "Reservado";
+          badge.appendChild(statusText);
+
+          tdStatus.appendChild(lblStatus);
+          tdStatus.appendChild(badge);
+
+          // Coluna 3: Matéria / Disciplina
+          const tdSubject = document.createElement("td");
+          tdSubject.setAttribute("role", "cell");
+          tdSubject.className = "schedule-cell";
+
+          const lblSubject = document.createElement("span");
+          lblSubject.className = "cell-label";
+          lblSubject.setAttribute("aria-hidden", "true");
+          lblSubject.textContent = "Matéria / Disciplina";
+
+          const valSubject = document.createElement("span");
+          if (entry.subject) {
+            valSubject.className = "cell-value";
+            valSubject.textContent = entry.subject;
+          } else {
+            valSubject.className = "cell-value cell-value--empty";
+            valSubject.textContent = "Horário livre (sem disciplina)";
+          }
+
+          tdSubject.appendChild(lblSubject);
+          tdSubject.appendChild(valSubject);
+
+          // Coluna 4: Professor Responsável
+          const tdProfessor = document.createElement("td");
+          tdProfessor.setAttribute("role", "cell");
+          tdProfessor.className = "schedule-cell";
+
+          const lblProfessor = document.createElement("span");
+          lblProfessor.className = "cell-label";
+          lblProfessor.setAttribute("aria-hidden", "true");
+          lblProfessor.textContent = "Professor Responsável";
+
+          const valProfessor = document.createElement("span");
+          if (entry.professor) {
+            valProfessor.className = "cell-value";
+            valProfessor.textContent = entry.professor;
+          } else {
+            valProfessor.className = "cell-value cell-value--empty";
+            valProfessor.textContent = "Não atribuído";
+          }
+
+          tdProfessor.appendChild(lblProfessor);
+          tdProfessor.appendChild(valProfessor);
+
+          tr.appendChild(thTime);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdSubject);
+          tr.appendChild(tdProfessor);
+          dom.scheduleBody.appendChild(tr);
+        });
+
+        // Atualiza resumo de disponibilidade no cabeçalho do painel
+        dom.scheduleSummary.innerHTML = "";
+
+        const availPill = document.createElement("span");
+        availPill.className = "summary-pill summary-pill--available";
+        availPill.appendChild(createStatusSvg(true));
+        const availText = document.createElement("span");
+        availText.textContent =
+          availableCount === 1
+            ? "1 Disponível"
+            : availableCount + " Disponíveis";
+        availPill.appendChild(availText);
+
+        const resPill = document.createElement("span");
+        resPill.className = "summary-pill summary-pill--reserved";
+        resPill.appendChild(createStatusSvg(false));
+        const resText = document.createElement("span");
+        resText.textContent =
+          reservedCount === 1
+            ? "1 Reservado"
+            : reservedCount + " Reservados";
+        resPill.appendChild(resText);
+
+        dom.scheduleSummary.appendChild(availPill);
+        dom.scheduleSummary.appendChild(resPill);
+
+        return {
+          labName: activeLab.name,
+          availableCount: availableCount,
+          reservedCount: reservedCount
+        };
+      }
+
+      // Controles de Acessibilidade: Fonte (A+ / A-)
+      function applyFontScale(scale, shouldAnnounce) {
+        currentFontScale = Math.min(
+          FONT_LIMITS.max,
+          Math.max(FONT_LIMITS.min, scale)
+        );
+        dom.html.style.fontSize = currentFontScale + "%";
+        dom.fontScaleIndicator.textContent = currentFontScale + "%";
+        writeStorage(STORAGE_KEYS.fontScale, String(currentFontScale));
+
+        if (shouldAnnounce) {
+          announce("Tamanho da fonte ajustado para " + currentFontScale + "%.");
+        }
+      }
+
+      function handleFontIncrease() {
+        if (currentFontScale >= FONT_LIMITS.max) {
+          announce("Tamanho máximo da fonte já atingido (" + FONT_LIMITS.max + "%).");
+          return;
+        }
+        applyFontScale(currentFontScale + FONT_LIMITS.step, true);
+      }
+
+      function handleFontDecrease() {
+        if (currentFontScale <= FONT_LIMITS.min) {
+          announce("Tamanho mínimo da fonte já atingido (" + FONT_LIMITS.min + "%).");
+          return;
+        }
+        applyFontScale(currentFontScale - FONT_LIMITS.step, true);
+      }
+
+      // Controles de Acessibilidade: Alto Contraste
+      function applyHighContrast(enabled, shouldAnnounce) {
+        isHighContrast = Boolean(enabled);
+        dom.html.classList.toggle("high-contrast", isHighContrast);
+        dom.btnHighContrast.setAttribute("aria-pressed", String(isHighContrast));
+        writeStorage(STORAGE_KEYS.highContrast, String(isHighContrast));
+
+        if (shouldAnnounce) {
+          announce(
+            isHighContrast
+              ? "Modo de alto contraste ativado."
+              : "Modo de alto contraste desativado."
+          );
+        }
+      }
+
+      // Restauração dos dados iniciais no localStorage
+      function handleRestoreInitialData() {
+        labsData = cloneInitialData();
+        writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
+        renderLabTabs();
+        const summary = renderSchedule();
+        announce(
+          formatLabSummaryAnnouncement(
+            summary,
+            "Dados iniciais restaurados com sucesso."
+          )
+        );
+      }
+
+      // Inicialização
+      function init() {
+        labsData = loadOrSeedScheduleData();
+
+        const savedFont = parseInt(readStorage(STORAGE_KEYS.fontScale), 10);
+        if (!Number.isNaN(savedFont)) {
+          applyFontScale(savedFont, false);
+        } else {
+          applyFontScale(FONT_LIMITS.defaultScale, false);
+        }
+
+        const savedContrast = readStorage(STORAGE_KEYS.highContrast);
+        applyHighContrast(savedContrast === "true", false);
+
+        dom.btnFontIncrease.addEventListener("click", handleFontIncrease);
+        dom.btnFontDecrease.addEventListener("click", handleFontDecrease);
+        dom.btnHighContrast.addEventListener("click", function () {
+          applyHighContrast(!isHighContrast, true);
+        });
+        dom.btnRestoreData.addEventListener("click", handleRestoreInitialData);
+
+        renderLabTabs();
+        renderSchedule();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
