@@ -2,7 +2,7 @@
 
 Aplicação web responsiva e acessível para consulta, solicitação e autorização de reservas de laboratórios de informática (07:00 às 17:20), desenvolvida seguindo práticas ágeis (**Scrum**) e diretrizes de acessibilidade **WCAG 2.1 AA / eMAG**.
 
-🔗 **Acesse o sistema online:** [https://esterx10.github.io/reserva-laboratorios-ifpi/](https://esterx10.github.io/reserva-laboratorios-ifpi/)
+🔗 **Acesse o sistema online:** [https://reserva-laboratorios-ifpi.vercel.app/](https://reserva-laboratorios-ifpi.vercel.app/)
 
 ---
 
