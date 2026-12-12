@@ -25,11 +25,9 @@ const pool = mysql.createPool({
 const VALID_SLOTS = new Set(["slot-1", "slot-2", "slot-3", "slot-4", "slot-5"]);
 
 function getLocalDateString() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Sao_Paulo"
+  });
 }
 
 function isValidDateString(value) {
