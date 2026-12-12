@@ -1380,29 +1380,6 @@ html.high-contrast .toast-item--neutral .toast-item__icon {
   color: var(--text-secondary);
 }
 
-.btn-restore {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 2.375rem;
-  padding: 0.375rem 0.875rem;
-  font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background-color: var(--bg-subtle);
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.btn-restore:hover {
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  border-color: var(--text-primary);
-}
-
 /* Breakpoints Responsivos (Mobile-First) */
 @media (min-width: 48rem) {
   .container {

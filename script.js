@@ -1,8 +1,9 @@
 (function () {
   "use strict";
 
+  const API_BASE_URL = "http://localhost:3000/api/reservas";
+
   const STORAGE_KEYS = {
-    schedule: "lab_schedule_data_v1",
     profile: "lab_active_profile_v1",
     fontScale: "lab_a11y_font_scale_v1",
     highContrast: "lab_a11y_high_contrast_v1"
@@ -35,151 +36,11 @@
     }
   ];
 
-  const INITIAL_LABS_DATA = [
-    {
-      id: "lab-1",
-      name: "Laboratório 01",
-      slots: [
-        {
-          slotId: "slot-1",
-          status: "Reservado",
-          subject: "Algoritmos e Programação I",
-          professor: "Prof. Carlos Eduardo Mendes"
-        },
-        {
-          slotId: "slot-2",
-          status: "Reservado",
-          subject: "Algoritmos e Programação I",
-          professor: "Prof. Carlos Eduardo Mendes"
-        },
-        {
-          slotId: "slot-3",
-          status: "Pendente de Autorização",
-          subject: "Computação em Nuvem",
-          professor: "Profa. Beatriz Oliveira Santos"
-        },
-        {
-          slotId: "slot-4",
-          status: "Reservado",
-          subject: "Banco de Dados Relacionais",
-          professor: "Profa. Mariana Alves Costa"
-        },
-        {
-          slotId: "slot-5",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        }
-      ]
-    },
-    {
-      id: "lab-2",
-      name: "Laboratório 02",
-      slots: [
-        {
-          slotId: "slot-1",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        },
-        {
-          slotId: "slot-2",
-          status: "Reservado",
-          subject: "Desenvolvimento Web Front-end",
-          professor: "Profa. Fernanda Lima Rocha"
-        },
-        {
-          slotId: "slot-3",
-          status: "Reservado",
-          subject: "Desenvolvimento Web Front-end",
-          professor: "Profa. Fernanda Lima Rocha"
-        },
-        {
-          slotId: "slot-4",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        },
-        {
-          slotId: "slot-5",
-          status: "Reservado",
-          subject: "Engenharia de Software II",
-          professor: "Prof. Ricardo Nogueira Silva"
-        }
-      ]
-    },
-    {
-      id: "lab-3",
-      name: "Laboratório 03",
-      slots: [
-        {
-          slotId: "slot-1",
-          status: "Reservado",
-          subject: "Redes de Computadores",
-          professor: "Prof. Antônio Marcos Pereira"
-        },
-        {
-          slotId: "slot-2",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        },
-        {
-          slotId: "slot-3",
-          status: "Pendente de Autorização",
-          subject: "Computação em Nuvem",
-          professor: "Profa. Beatriz Oliveira Santos"
-        },
-        {
-          slotId: "slot-4",
-          status: "Reservado",
-          subject: "Sistemas Operacionais",
-          professor: "Prof. Antônio Marcos Pereira"
-        },
-        {
-          slotId: "slot-5",
-          status: "Reservado",
-          subject: "Segurança da Informação",
-          professor: "Profa. Juliana Ferreira Dias"
-        }
-      ]
-    },
-    {
-      id: "lab-4",
-      name: "Laboratório 04",
-      slots: [
-        {
-          slotId: "slot-1",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        },
-        {
-          slotId: "slot-2",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        },
-        {
-          slotId: "slot-3",
-          status: "Reservado",
-          subject: "Inteligência Artificial Aplicada",
-          professor: "Prof. Lucas Henrique Barros"
-        },
-        {
-          slotId: "slot-4",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        },
-        {
-          slotId: "slot-5",
-          status: "Disponível",
-          subject: "",
-          professor: ""
-        }
-      ]
-    }
+  const DEFAULT_LABS_META = [
+    { dbId: 1, id: "lab-1", name: "Laboratório 01" },
+    { dbId: 2, id: "lab-2", name: "Laboratório 02" },
+    { dbId: 3, id: "lab-3", name: "Laboratório 03" },
+    { dbId: 4, id: "lab-4", name: "Laboratório 04" }
   ];
 
   // Estado da aplicação
@@ -193,6 +54,7 @@
   let lastFocusedTrigger = null;
   let lastFocusedCancelTrigger = null;
   let toastTimerId = null;
+  let isRequestInFlight = false;
 
   // Referências DOM
   const dom = {
@@ -233,17 +95,12 @@
     btnFontDecrease: document.getElementById("btn-font-decrease"),
     btnFontIncrease: document.getElementById("btn-font-increase"),
     fontScaleIndicator: document.getElementById("font-scale-indicator"),
-    btnHighContrast: document.getElementById("btn-high-contrast"),
-    btnRestoreData: document.getElementById("btn-restore-data")
+    btnHighContrast: document.getElementById("btn-high-contrast")
   };
 
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  // Utilitários de armazenamento seguro
-  function cloneInitialData() {
-    return JSON.parse(JSON.stringify(INITIAL_LABS_DATA));
-  }
-
+  // Utilitários de armazenamento seguro (apenas preferências de acessibilidade e perfil)
   function readStorage(key) {
     try {
       return window.localStorage.getItem(key);
@@ -260,21 +117,106 @@
     }
   }
 
-  function loadOrSeedScheduleData() {
-    const raw = readStorage(STORAGE_KEYS.schedule);
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length === INITIAL_LABS_DATA.length) {
-          return parsed;
+  function getTodayDateString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return year + "-" + month + "-" + day;
+  }
+
+  function getAllSlotDefinitions() {
+    const list = [];
+    SHIFTS.forEach(function (shift) {
+      shift.slots.forEach(function (slot) {
+        list.push(slot);
+      });
+    });
+    return list;
+  }
+
+  function buildLabsMatrix(laboratorios, reservas) {
+    const labList =
+      Array.isArray(laboratorios) && laboratorios.length > 0
+        ? laboratorios.map(function (lab) {
+            return {
+              dbId: lab.id,
+              id: lab.codigo || "lab-" + lab.id,
+              name: lab.nome
+            };
+          })
+        : DEFAULT_LABS_META;
+
+    const allSlots = getAllSlotDefinitions();
+    const reservationList = Array.isArray(reservas) ? reservas : [];
+
+    return labList.map(function (labMeta) {
+      const slots = allSlots.map(function (slotDef) {
+        const match = reservationList.find(function (item) {
+          return (
+            Number(item.laboratorio_id) === Number(labMeta.dbId) &&
+            item.horario_slot === slotDef.id
+          );
+        });
+
+        if (match) {
+          return {
+            reservaId: match.id,
+            slotId: slotDef.id,
+            status: match.status,
+            subject: match.disciplina || "",
+            professor: match.professor || ""
+          };
         }
-      } catch (_err) {
-        // Ignora JSON inválido e restaura dados iniciais
+
+        return {
+          reservaId: null,
+          slotId: slotDef.id,
+          status: "Disponível",
+          subject: "",
+          professor: ""
+        };
+      });
+
+      return {
+        dbId: labMeta.dbId,
+        id: labMeta.id,
+        name: labMeta.name,
+        slots: slots
+      };
+    });
+  }
+
+  async function loadScheduleFromApi() {
+    const url = API_BASE_URL + "?data=" + encodeURIComponent(getTodayDateString());
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error("HTTP " + response.status);
       }
+      const payload = await response.json();
+      labsData = buildLabsMatrix(payload.laboratorios, payload.reservas);
+
+      if (
+        !labsData.some(function (lab) {
+          return lab.id === activeLabId;
+        })
+      ) {
+        activeLabId = labsData[0].id;
+      }
+
+      return true;
+    } catch (_err) {
+      if (labsData.length === 0) {
+        labsData = buildLabsMatrix(null, []);
+      }
+      showAlertBanner(
+        "Não foi possível conectar ao servidor da API.",
+        "Verifique se o backend em http://localhost:3000 e o banco MySQL estão em execução.",
+        false
+      );
+      return false;
     }
-    const initial = cloneInitialData();
-    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(initial));
-    return initial;
   }
 
   // Anúncio acessível na região aria-live="polite"
@@ -312,22 +254,27 @@
     );
   }
 
-  // Alerta assertivo de conflito / duplicidade
-  function showConflictAlert(detailText, shouldFocusAlert) {
-    const conflictMsg =
-      "Conflito detectado: este laboratório já possui uma solicitação pendente ou está reservado neste horário.";
-
+  // Alerta assertivo de conflito / duplicidade ou erro de rede
+  function showAlertBanner(mainMsg, detailText, shouldFocusAlert) {
     dom.conflictAlertMsg.textContent = "";
     dom.conflictAlertDetail.textContent = "";
     dom.conflictAlert.hidden = false;
 
     window.requestAnimationFrame(function () {
-      dom.conflictAlertMsg.textContent = conflictMsg;
+      dom.conflictAlertMsg.textContent = mainMsg;
       dom.conflictAlertDetail.textContent = detailText || "";
       if (shouldFocusAlert) {
         dom.conflictAlert.focus();
       }
     });
+  }
+
+  function showConflictAlert(detailText, shouldFocusAlert) {
+    showAlertBanner(
+      "Conflito detectado: este laboratório já possui uma solicitação pendente ou está reservado neste horário.",
+      detailText,
+      shouldFocusAlert
+    );
   }
 
   function hideConflictAlert() {
@@ -769,7 +716,7 @@
       authorizeBtn.appendChild(authLabel);
 
       authorizeBtn.addEventListener("click", function () {
-        handleAuthorizeSlot(lab, timeDef);
+        handleAuthorizeSlot(lab, timeDef, entry);
       });
 
       const rejectBtn = document.createElement("button");
@@ -792,7 +739,7 @@
       rejectBtn.appendChild(rejectLabel);
 
       rejectBtn.addEventListener("click", function () {
-        handleRejectSlot(lab, timeDef);
+        handleRejectSlot(lab, timeDef, entry);
       });
 
       coordGroup.appendChild(authorizeBtn);
@@ -1029,7 +976,7 @@
     }
   }
 
-  // Verificação de conflito / duplicidade antes de persistir no localStorage
+  // Verificação de conflito / duplicidade via API REST
   function hasSlotConflict(status) {
     return status === "Pendente de Autorização" || status === "Reservado";
   }
@@ -1044,10 +991,7 @@
     return null;
   }
 
-  function tryRegisterReservation(labId, slotId, professorValue, subjectValue) {
-    // Releitura sincronizada do armazenamento para evitar duplicidade por estado desatualizado
-    labsData = loadOrSeedScheduleData();
-
+  async function tryRegisterReservation(labId, slotId, professorValue, subjectValue) {
     const targetLab = labsData.find(function (lab) {
       return lab.id === labId;
     });
@@ -1056,105 +1000,137 @@
       return { ok: false, reason: "not_found" };
     }
 
-    const targetSlot = targetLab.slots.find(function (slot) {
-      return slot.slotId === slotId;
-    });
+    try {
+      const response = await fetch(API_BASE_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          laboratorio_id: targetLab.dbId,
+          data_reserva: getTodayDateString(),
+          horario_slot: slotId,
+          professor: professorValue,
+          disciplina: subjectValue
+        })
+      });
 
-    if (targetSlot && hasSlotConflict(targetSlot.status)) {
+      const payload = await response.json().catch(function () {
+        return {};
+      });
+
+      if (response.status === 409) {
+        return {
+          ok: false,
+          reason: "conflict",
+          labName: targetLab.name,
+          message: payload.error || ""
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          reason: "error",
+          message: payload.error || "Não foi possível registrar a reserva."
+        };
+      }
+
+      return {
+        ok: true,
+        labName: targetLab.name,
+        reserva: payload
+      };
+    } catch (_err) {
       return {
         ok: false,
-        reason: "conflict",
-        labName: targetLab.name,
-        slot: targetSlot
+        reason: "network",
+        message: "Erro de conexão com o servidor em http://localhost:3000."
       };
     }
-
-    if (targetSlot) {
-      targetSlot.status = "Pendente de Autorização";
-      targetSlot.professor = professorValue;
-      targetSlot.subject = subjectValue;
-    } else {
-      targetLab.slots.push({
-        slotId: slotId,
-        status: "Pendente de Autorização",
-        professor: professorValue,
-        subject: subjectValue
-      });
-    }
-
-    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
-    return {
-      ok: true,
-      labName: targetLab.name
-    };
   }
 
-  function handleSimulateConflict() {
-    labsData = loadOrSeedScheduleData();
+  async function handleSimulateConflict() {
+    if (isRequestInFlight) return;
+    isRequestInFlight = true;
 
-    const currentLab =
-      labsData.find(function (lab) {
-        return lab.id === activeLabId;
-      }) || labsData[0];
+    try {
+      const loaded = await loadScheduleFromApi();
+      if (!loaded) return;
 
-    let occupiedSlot = currentLab.slots.find(function (slot) {
-      return hasSlotConflict(slot.status);
-    });
-    let targetLab = currentLab;
+      const currentLab =
+        labsData.find(function (lab) {
+          return lab.id === activeLabId;
+        }) || labsData[0];
 
-    if (!occupiedSlot) {
-      for (let i = 0; i < labsData.length; i += 1) {
-        const found = labsData[i].slots.find(function (slot) {
-          return hasSlotConflict(slot.status);
-        });
-        if (found) {
-          targetLab = labsData[i];
-          occupiedSlot = found;
-          break;
+      let occupiedSlot = currentLab.slots.find(function (slot) {
+        return hasSlotConflict(slot.status);
+      });
+      let targetLab = currentLab;
+
+      if (!occupiedSlot) {
+        for (let i = 0; i < labsData.length; i += 1) {
+          const found = labsData[i].slots.find(function (slot) {
+            return hasSlotConflict(slot.status);
+          });
+          if (found) {
+            targetLab = labsData[i];
+            occupiedSlot = found;
+            break;
+          }
         }
       }
-    }
 
-    if (!occupiedSlot) {
-      showConflictAlert(
-        "Nenhum horário ocupado ou pendente no momento para simular conflito.",
-        false
+      if (!occupiedSlot) {
+        showAlertBanner(
+          "Nenhum horário ocupado ou pendente no momento para simular conflito.",
+          "Crie uma solicitação primeiro e tente novamente.",
+          false
+        );
+        return;
+      }
+
+      if (targetLab.id !== activeLabId) {
+        activeLabId = targetLab.id;
+        renderLabTabs();
+        renderSchedule();
+      }
+
+      const result = await tryRegisterReservation(
+        targetLab.id,
+        occupiedSlot.slotId,
+        "Prof. Simulação",
+        "Teste de Conflito"
       );
-      return;
-    }
 
-    if (targetLab.id !== activeLabId) {
-      activeLabId = targetLab.id;
-      renderLabTabs();
-      renderSchedule();
-    }
-
-    const result = tryRegisterReservation(
-      targetLab.id,
-      occupiedSlot.slotId,
-      "Prof. Simulação",
-      "Teste de Conflito"
-    );
-
-    if (!result.ok && result.reason === "conflict") {
-      const timeDef = findTimeDefById(occupiedSlot.slotId);
-      const timeLabel = timeDef ? timeDef.time : occupiedSlot.slotId;
-      showConflictAlert(
-        "Horário bloqueado: " +
-          targetLab.name +
-          " (" +
-          timeLabel +
-          ") — Estado atual: " +
-          result.slot.status +
-          ".",
-        false
-      );
+      if (!result.ok && result.reason === "conflict") {
+        const timeDef = findTimeDefById(occupiedSlot.slotId);
+        const timeLabel = timeDef ? timeDef.time : occupiedSlot.slotId;
+        showConflictAlert(
+          "Horário bloqueado pelo servidor (HTTP 409): " +
+            targetLab.name +
+            " (" +
+            timeLabel +
+            ") — Estado atual: " +
+            occupiedSlot.status +
+            ".",
+          false
+        );
+      } else if (!result.ok) {
+        showAlertBanner(
+          result.message || "Falha ao simular tentativa de conflito.",
+          "",
+          false
+        );
+      }
+    } finally {
+      isRequestInFlight = false;
     }
   }
 
-  function handleReserveSubmit(event) {
+  async function handleReserveSubmit(event) {
     event.preventDefault();
-    if (!pendingReservation) return;
+    if (!pendingReservation || isRequestInFlight) return;
 
     const professorValue = dom.inputProfessor.value.trim();
     const subjectValue = dom.inputSubject.value.trim();
@@ -1193,55 +1169,68 @@
     const reservedSlotId = pendingReservation.slotId;
     const reservedSlotTime = pendingReservation.slotTime;
 
-    const result = tryRegisterReservation(
-      reservedLabId,
-      reservedSlotId,
-      professorValue,
-      subjectValue
-    );
+    isRequestInFlight = true;
+    try {
+      const result = await tryRegisterReservation(
+        reservedLabId,
+        reservedSlotId,
+        professorValue,
+        subjectValue
+      );
 
-    if (!result.ok) {
+      if (!result.ok) {
+        closeReserveModal(false);
+        lastFocusedTrigger = null;
+        await loadScheduleFromApi();
+        renderSchedule();
+
+        if (result.reason === "conflict") {
+          showConflictAlert(
+            "Horário bloqueado pelo servidor (HTTP 409): " +
+              reservedLabName +
+              " (" +
+              reservedSlotTime +
+              ").",
+            true
+          );
+        } else {
+          showAlertBanner(
+            result.message || "Não foi possível registrar a reserva.",
+            "",
+            true
+          );
+        }
+        return;
+      }
+
+      hideConflictAlert();
       closeReserveModal(false);
       lastFocusedTrigger = null;
+
+      await loadScheduleFromApi();
       renderSchedule();
-      if (result.reason === "conflict") {
-        showConflictAlert(
-          "Horário bloqueado: " +
-            reservedLabName +
-            " (" +
-            reservedSlotTime +
-            ") — Estado atual: " +
-            result.slot.status +
-            ".",
-          true
-        );
-      }
-      return;
+      focusUpdatedSlotCard(reservedSlotId);
+
+      showToast(
+        "Solicitação registrada: " +
+          reservedLabName +
+          " (" +
+          reservedSlotTime +
+          ") — " +
+          subjectValue +
+          ", " +
+          professorValue +
+          ". Estado: Pendente de Autorização."
+      );
+    } finally {
+      isRequestInFlight = false;
     }
-
-    hideConflictAlert();
-    closeReserveModal(false);
-    lastFocusedTrigger = null;
-
-    renderSchedule();
-    focusUpdatedSlotCard(reservedSlotId);
-
-    showToast(
-      "Solicitação registrada: " +
-        reservedLabName +
-        " (" +
-        reservedSlotTime +
-        ") — " +
-        subjectValue +
-        ", " +
-        professorValue +
-        ". Estado: Pendente de Autorização."
-    );
   }
 
   // Modal de Confirmação de Cancelamento
   function openCancelModal(lab, timeDef, entry, triggerBtn) {
     pendingCancellation = {
+      reservaId: entry.reservaId,
       labId: lab.id,
       labName: lab.name,
       slotId: timeDef.id,
@@ -1288,12 +1277,6 @@
     }
   }
 
-  function clearSlotEntry(targetSlot) {
-    targetSlot.status = "Disponível";
-    targetSlot.professor = "";
-    targetSlot.subject = "";
-  }
-
   function focusUpdatedSlotCard(slotId) {
     const updatedCard = dom.scheduleShifts.querySelector(
       '[data-slot-id="' + slotId + '"]'
@@ -1303,117 +1286,141 @@
     }
   }
 
-  function handleConfirmCancellation() {
-    if (!pendingCancellation) return;
+  async function deleteReservationById(reservaId) {
+    const response = await fetch(
+      API_BASE_URL + "/" + encodeURIComponent(reservaId),
+      {
+        method: "DELETE"
+      }
+    );
 
-    const targetLab = labsData.find(function (lab) {
-      return lab.id === pendingCancellation.labId;
-    });
-
-    if (!targetLab) {
-      closeCancelModal(true);
-      return;
+    if (!response.ok) {
+      const payload = await response.json().catch(function () {
+        return {};
+      });
+      throw new Error(payload.error || "Erro ao excluir reserva no servidor.");
     }
+  }
 
-    const targetSlot = targetLab.slots.find(function (slot) {
-      return slot.slotId === pendingCancellation.slotId;
-    });
+  async function handleConfirmCancellation() {
+    if (!pendingCancellation || isRequestInFlight) return;
 
-    if (targetSlot) {
-      clearSlotEntry(targetSlot);
-    }
-
-    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
-
+    const cancelledReservaId = pendingCancellation.reservaId;
     const cancelledLabName = pendingCancellation.labName;
     const cancelledSlotId = pendingCancellation.slotId;
     const cancelledSlotTime = pendingCancellation.slotTime;
 
-    hideConflictAlert();
-    closeCancelModal(false);
-    lastFocusedCancelTrigger = null;
+    if (!cancelledReservaId) {
+      closeCancelModal(true);
+      return;
+    }
 
-    renderSchedule();
-    focusUpdatedSlotCard(cancelledSlotId);
+    isRequestInFlight = true;
+    try {
+      await deleteReservationById(cancelledReservaId);
+      hideConflictAlert();
+      closeCancelModal(false);
+      lastFocusedCancelTrigger = null;
 
-    showToast(
-      "Reserva cancelada: " +
-        cancelledLabName +
-        " (" +
-        cancelledSlotTime +
-        ") agora está disponível.",
-      "neutral"
-    );
+      await loadScheduleFromApi();
+      renderSchedule();
+      focusUpdatedSlotCard(cancelledSlotId);
+
+      showToast(
+        "Reserva cancelada: " +
+          cancelledLabName +
+          " (" +
+          cancelledSlotTime +
+          ") agora está disponível.",
+        "neutral"
+      );
+    } catch (err) {
+      closeCancelModal(true);
+      showAlertBanner(
+        "Não foi possível cancelar a reserva.",
+        err.message || "",
+        true
+      );
+    } finally {
+      isRequestInFlight = false;
+    }
   }
 
   // Validação e Autorização do Coordenador
-  function handleAuthorizeSlot(lab, timeDef) {
-    labsData = loadOrSeedScheduleData();
+  async function handleAuthorizeSlot(lab, timeDef, entry) {
+    if (!entry || !entry.reservaId || isRequestInFlight) return;
 
-    const targetLab = labsData.find(function (item) {
-      return item.id === lab.id;
-    });
-    if (!targetLab) return;
+    isRequestInFlight = true;
+    try {
+      const response = await fetch(
+        API_BASE_URL + "/" + encodeURIComponent(entry.reservaId) + "/aprovar",
+        {
+          method: "PATCH"
+        }
+      );
 
-    const targetSlot = targetLab.slots.find(function (slot) {
-      return slot.slotId === timeDef.id;
-    });
-    if (!targetSlot || targetSlot.status !== "Pendente de Autorização") {
+      if (!response.ok) {
+        const payload = await response.json().catch(function () {
+          return {};
+        });
+        throw new Error(payload.error || "Erro ao aprovar solicitação.");
+      }
+
+      hideConflictAlert();
+      await loadScheduleFromApi();
       renderSchedule();
-      return;
+      focusUpdatedSlotCard(timeDef.id);
+
+      showToast(
+        "Solicitação autorizada: " +
+          lab.name +
+          " (" +
+          timeDef.time +
+          ") — " +
+          entry.subject +
+          ", " +
+          entry.professor +
+          ". Estado: Reservado."
+      );
+    } catch (err) {
+      showAlertBanner(
+        "Não foi possível autorizar a solicitação.",
+        err.message || "",
+        true
+      );
+    } finally {
+      isRequestInFlight = false;
     }
-
-    targetSlot.status = "Reservado";
-    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
-
-    hideConflictAlert();
-    renderSchedule();
-    focusUpdatedSlotCard(timeDef.id);
-
-    showToast(
-      "Solicitação autorizada: " +
-        targetLab.name +
-        " (" +
-        timeDef.time +
-        ") — " +
-        targetSlot.subject +
-        ", " +
-        targetSlot.professor +
-        ". Estado: Reservado."
-    );
   }
 
-  function handleRejectSlot(lab, timeDef) {
-    labsData = loadOrSeedScheduleData();
+  async function handleRejectSlot(lab, timeDef, entry) {
+    if (!entry || !entry.reservaId || isRequestInFlight) return;
 
-    const targetLab = labsData.find(function (item) {
-      return item.id === lab.id;
-    });
-    if (!targetLab) return;
-
-    const targetSlot = targetLab.slots.find(function (slot) {
-      return slot.slotId === timeDef.id;
-    });
-    if (!targetSlot || targetSlot.status !== "Pendente de Autorização") {
+    isRequestInFlight = true;
+    try {
+      await deleteReservationById(entry.reservaId);
+      hideConflictAlert();
+      await loadScheduleFromApi();
       renderSchedule();
-      return;
+      focusUpdatedSlotCard(timeDef.id);
+
+      showToast(
+        "Solicitação recusada: " +
+          lab.name +
+          " (" +
+          timeDef.time +
+          ") retornou para Disponível.",
+        "neutral"
+      );
+    } catch (err) {
+      showAlertBanner(
+        "Não foi possível recusar a solicitação.",
+        err.message || "",
+        true
+      );
+    } finally {
+      isRequestInFlight = false;
     }
-
-    clearSlotEntry(targetSlot);
-    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
-
-    hideConflictAlert();
-    renderSchedule();
-    focusUpdatedSlotCard(timeDef.id);
-
-    showToast(
-      "Solicitação recusada: " +
-        targetLab.name +
-        " (" +
-        timeDef.time +
-        ") retornou para Disponível.",
-      "neutral"
-    );
   }
 
   function applyProfile(profile, shouldAnnounce, shouldRender) {
@@ -1488,25 +1495,8 @@
     }
   }
 
-  // Restauração dos dados iniciais no localStorage
-  function handleRestoreInitialData() {
-    labsData = cloneInitialData();
-    writeStorage(STORAGE_KEYS.schedule, JSON.stringify(labsData));
-    hideConflictAlert();
-    renderLabTabs();
-    const summary = renderSchedule();
-    announce(
-      formatLabSummaryAnnouncement(
-        summary,
-        "Dados iniciais restaurados com sucesso."
-      )
-    );
-  }
-
   // Inicialização
-  function init() {
-    labsData = loadOrSeedScheduleData();
-
+  async function init() {
     const savedFont = parseInt(readStorage(STORAGE_KEYS.fontScale), 10);
     if (!Number.isNaN(savedFont)) {
       applyFontScale(savedFont, false);
@@ -1540,7 +1530,6 @@
     dom.btnHighContrast.addEventListener("click", function () {
       applyHighContrast(!isHighContrast, true);
     });
-    dom.btnRestoreData.addEventListener("click", handleRestoreInitialData);
     dom.btnSimulateConflict.addEventListener("click", handleSimulateConflict);
     dom.btnCloseConflictAlert.addEventListener("click", function () {
       hideConflictAlert();
@@ -1591,6 +1580,7 @@
       }
     });
 
+    await loadScheduleFromApi();
     renderLabTabs();
     renderSchedule();
   }

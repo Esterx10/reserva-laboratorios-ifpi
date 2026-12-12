@@ -1,0 +1,255 @@
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const mysql = require("mysql2/promise");
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
+app.use(cors());
+app.use(express.json());
+
+const pool = mysql.createPool({
+  host: process.env.MYSQLHOST || process.env.DB_HOST || "localhost",
+  port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
+  user: process.env.MYSQLUSER || process.env.DB_USER || "root",
+  password: process.env.MYSQLPASSWORD || process.env.DB_PASS || "",
+  database: process.env.MYSQLDATABASE || process.env.DB_NAME || "reserva_laboratorios",
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+  dateStrings: true
+});
+
+const VALID_SLOTS = new Set(["slot-1", "slot-2", "slot-3", "slot-4", "slot-5"]);
+
+function getLocalDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isValidDateString(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+async function resolveLabId(rawLabId) {
+  if (typeof rawLabId === "number" && Number.isInteger(rawLabId) && rawLabId > 0) {
+    return rawLabId;
+  }
+  if (typeof rawLabId === "string" && /^\d+$/.test(rawLabId.trim())) {
+    return Number(rawLabId.trim());
+  }
+  if (typeof rawLabId === "string" && rawLabId.trim()) {
+    const [rows] = await pool.query(
+      "SELECT id FROM laboratorios WHERE codigo = ? LIMIT 1",
+      [rawLabId.trim()]
+    );
+    if (rows.length > 0) {
+      return rows[0].id;
+    }
+  }
+  return null;
+}
+
+const path = require('path');
+app.use(express.static(path.join(__dirname, '..')));
+
+// GET /api/reservas - Lista laboratórios e reservas da data selecionada
+app.get("/api/reservas", async (req, res) => {
+  try {
+    const dataReserva = isValidDateString(req.query.data)
+      ? req.query.data
+      : getLocalDateString();
+
+    const [laboratorios] = await pool.query(
+      "SELECT id, codigo, nome, campus FROM laboratorios ORDER BY id ASC"
+    );
+
+    let reservasQuery = `
+      SELECT
+        r.id,
+        r.laboratorio_id,
+        l.codigo AS laboratorio_codigo,
+        l.nome AS laboratorio_nome,
+        r.data_reserva,
+        r.horario_slot,
+        r.professor,
+        r.disciplina,
+        r.status,
+        r.criado_em,
+        r.atualizado_em
+      FROM reservas r
+      INNER JOIN laboratorios l ON l.id = r.laboratorio_id
+      WHERE r.data_reserva = ?
+    `;
+    const params = [dataReserva];
+
+    if (req.query.laboratorio_id) {
+      const labId = await resolveLabId(req.query.laboratorio_id);
+      if (labId) {
+        reservasQuery += " AND r.laboratorio_id = ?";
+        params.push(labId);
+      }
+    }
+
+    reservasQuery += " ORDER BY r.laboratorio_id ASC, r.horario_slot ASC";
+
+    const [reservas] = await pool.query(reservasQuery, params);
+
+    res.json({
+      data: dataReserva,
+      laboratorios,
+      reservas
+    });
+  } catch (error) {
+    console.error("Erro ao consultar reservas:", error);
+    res.status(500).json({ error: "Erro interno ao consultar reservas." });
+  }
+});
+
+// POST /api/reservas - Cria nova solicitação de reserva (trata ER_DUP_ENTRY como 409)
+app.post("/api/reservas", async (req, res) => {
+  try {
+    const {
+      laboratorio_id: rawLabId,
+      data_reserva: rawDate,
+      horario_slot: horarioSlot,
+      professor,
+      disciplina
+    } = req.body || {};
+
+    const laboratorioId = await resolveLabId(rawLabId);
+    const dataReserva = isValidDateString(rawDate) ? rawDate : getLocalDateString();
+    const professorClean = typeof professor === "string" ? professor.trim() : "";
+    const disciplinaClean = typeof disciplina === "string" ? disciplina.trim() : "";
+
+    if (!laboratorioId) {
+      return res.status(400).json({ error: "Laboratório inválido ou não informado." });
+    }
+
+    if (!VALID_SLOTS.has(horarioSlot)) {
+      return res.status(400).json({ error: "Horário informado é inválido." });
+    }
+
+    if (!professorClean || !disciplinaClean) {
+      return res.status(400).json({
+        error: "Os campos professor e disciplina são obrigatórios."
+      });
+    }
+
+    const [result] = await pool.query(
+      `INSERT INTO reservas (laboratorio_id, data_reserva, horario_slot, professor, disciplina, status)
+       VALUES (?, ?, ?, ?, ?, 'Pendente de Autorização')`,
+      [laboratorioId, dataReserva, horarioSlot, professorClean, disciplinaClean]
+    );
+
+    const [createdRows] = await pool.query(
+      `SELECT
+        r.id,
+        r.laboratorio_id,
+        l.codigo AS laboratorio_codigo,
+        l.nome AS laboratorio_nome,
+        r.data_reserva,
+        r.horario_slot,
+        r.professor,
+        r.disciplina,
+        r.status
+      FROM reservas r
+      INNER JOIN laboratorios l ON l.id = r.laboratorio_id
+      WHERE r.id = ?`,
+      [result.insertId]
+    );
+
+    return res.status(201).json(createdRows[0]);
+  } catch (error) {
+    if (error && (error.code === "ER_DUP_ENTRY" || error.errno === 1062)) {
+      return res.status(409).json({
+        error:
+          "Conflito detectado: este laboratório já possui uma solicitação pendente ou está reservado neste horário."
+      });
+    }
+
+    console.error("Erro ao registrar reserva:", error);
+    return res.status(500).json({ error: "Erro interno ao registrar reserva." });
+  }
+});
+
+// PATCH /api/reservas/:id/aprovar - Coordenador aprova solicitação pendente -> Reservado
+app.patch("/api/reservas/:id/aprovar", async (req, res) => {
+  try {
+    const reservaId = Number(req.params.id);
+    if (!Number.isInteger(reservaId) || reservaId <= 0) {
+      return res.status(400).json({ error: "Identificador de reserva inválido." });
+    }
+
+    const [existing] = await pool.query(
+      "SELECT id, status FROM reservas WHERE id = ? LIMIT 1",
+      [reservaId]
+    );
+
+    if (existing.length === 0) {
+      return res.status(404).json({ error: "Reserva não encontrada." });
+    }
+
+    await pool.query(
+      "UPDATE reservas SET status = 'Reservado' WHERE id = ?",
+      [reservaId]
+    );
+
+    const [updated] = await pool.query(
+      `SELECT
+        r.id,
+        r.laboratorio_id,
+        l.codigo AS laboratorio_codigo,
+        l.nome AS laboratorio_nome,
+        r.data_reserva,
+        r.horario_slot,
+        r.professor,
+        r.disciplina,
+        r.status
+      FROM reservas r
+      INNER JOIN laboratorios l ON l.id = r.laboratorio_id
+      WHERE r.id = ?`,
+      [reservaId]
+    );
+
+    return res.json(updated[0]);
+  } catch (error) {
+    console.error("Erro ao aprovar reserva:", error);
+    return res.status(500).json({ error: "Erro interno ao aprovar reserva." });
+  }
+});
+
+// DELETE /api/reservas/:id - Cancela reserva ou recusa solicitação pendente
+app.delete("/api/reservas/:id", async (req, res) => {
+  try {
+    const reservaId = Number(req.params.id);
+    if (!Number.isInteger(reservaId) || reservaId <= 0) {
+      return res.status(400).json({ error: "Identificador de reserva inválido." });
+    }
+
+    const [result] = await pool.query("DELETE FROM reservas WHERE id = ?", [
+      reservaId
+    ]);
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: "Reserva não encontrada." });
+    }
+
+    return res.json({
+      message: "Reserva removida com sucesso.",
+      id: reservaId
+    });
+  } catch (error) {
+    console.error("Erro ao excluir reserva:", error);
+    return res.status(500).json({ error: "Erro interno ao excluir reserva." });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Servidor da API rodando em http://localhost:${PORT}`);
+});
