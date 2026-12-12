@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const API_BASE_URL = "http://localhhttps://reserva-laboratorios-ifpi.onrender.com/ost:3000/api/reservas";
+ const API_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reservas";
 
   const STORAGE_KEYS = {
     profile: "lab_active_profile_v1",
