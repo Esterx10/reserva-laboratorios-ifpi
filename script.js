@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reservas";
+  const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reservas";
 
   const STORAGE_KEYS = {
     profile: "lab_active_profile_v1",
@@ -78,6 +78,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     reserveForm: document.getElementById("form-reserva"),
     inputProfessor: document.getElementById("input-professor"),
     inputSubject: document.getElementById("input-disciplina"),
+    inputActivity: document.getElementById("input-atividade"),
     errorProfessor: document.getElementById("erro-professor"),
     errorSubject: document.getElementById("erro-disciplina"),
     btnCloseModal: document.getElementById("btn-fechar-modal"),
@@ -166,6 +167,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
             slotId: slotDef.id,
             status: match.status,
             subject: match.disciplina || "",
+            activity: match.atividade || "",
             professor: match.professor || ""
           };
         }
@@ -175,6 +177,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
           slotId: slotDef.id,
           status: "Disponível",
           subject: "",
+          activity: "",
           professor: ""
         };
       });
@@ -458,7 +461,6 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
       svg.appendChild(circle);
       svg.appendChild(check);
     } else if (status === "Pendente de Autorização") {
-      // Ampulheta (Pendente de Autorização)
       const hourglass = document.createElementNS(SVG_NS, "path");
       hourglass.setAttribute(
         "d",
@@ -621,7 +623,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     top.appendChild(timeGroup);
     top.appendChild(badge);
 
-    // Detalhes: Disciplina e Professor Responsável
+    // Detalhes: Disciplina, Professor Responsável e Atividade da Aula (quando preenchida)
     const details = document.createElement("dl");
     details.className = "slot-details";
 
@@ -659,6 +661,23 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
 
     details.appendChild(subjectItem);
     details.appendChild(profItem);
+
+    if (entry.activity) {
+      const actItem = document.createElement("div");
+      actItem.className = "slot-detail-item";
+
+      const actDt = document.createElement("dt");
+      actDt.className = "slot-detail-label";
+      actDt.textContent = "Atividade da Aula";
+
+      const actDd = document.createElement("dd");
+      actDd.className = "slot-detail-value";
+      actDd.textContent = entry.activity;
+
+      actItem.appendChild(actDt);
+      actItem.appendChild(actDd);
+      details.appendChild(actItem);
+    }
 
     li.appendChild(top);
     li.appendChild(details);
@@ -829,6 +848,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
             slotId: timeDef.id,
             status: "Disponível",
             subject: "",
+            activity: "",
             professor: ""
           };
 
@@ -988,22 +1008,13 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     }
   }
 
-  // Verificação de conflito / duplicidade via API REST
-  function hasSlotConflict(status) {
-    return status === "Pendente de Autorização" || status === "Reservado";
-  }
-
-  function findTimeDefById(slotId) {
-    for (let i = 0; i < SHIFTS.length; i += 1) {
-      const match = SHIFTS[i].slots.find(function (slot) {
-        return slot.id === slotId;
-      });
-      if (match) return match;
-    }
-    return null;
-  }
-
-  async function tryRegisterReservation(labId, slotId, professorValue, subjectValue) {
+  async function tryRegisterReservation(
+    labId,
+    slotId,
+    professorValue,
+    subjectValue,
+    activityValue
+  ) {
     const targetLab = labsData.find(function (lab) {
       return lab.id === labId;
     });
@@ -1023,7 +1034,8 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
           data_reserva: getTodayDateString(),
           horario_slot: slotId,
           professor: professorValue,
-          disciplina: subjectValue
+          disciplina: subjectValue,
+          atividade: activityValue || ""
         })
       });
 
@@ -1062,90 +1074,13 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     }
   }
 
-  async function handleSimulateConflict() {
-    if (isRequestInFlight) return;
-    isRequestInFlight = true;
-
-    try {
-      const loaded = await loadScheduleFromApi();
-      if (!loaded) return;
-
-      const currentLab =
-        labsData.find(function (lab) {
-          return lab.id === activeLabId;
-        }) || labsData[0];
-
-      let occupiedSlot = currentLab.slots.find(function (slot) {
-        return hasSlotConflict(slot.status);
-      });
-      let targetLab = currentLab;
-
-      if (!occupiedSlot) {
-        for (let i = 0; i < labsData.length; i += 1) {
-          const found = labsData[i].slots.find(function (slot) {
-            return hasSlotConflict(slot.status);
-          });
-          if (found) {
-            targetLab = labsData[i];
-            occupiedSlot = found;
-            break;
-          }
-        }
-      }
-
-      if (!occupiedSlot) {
-        showAlertBanner(
-          "Nenhum horário ocupado ou pendente no momento para simular conflito.",
-          "Crie uma solicitação primeiro e tente novamente.",
-          false
-        );
-        return;
-      }
-
-      if (targetLab.id !== activeLabId) {
-        activeLabId = targetLab.id;
-        renderLabTabs();
-        renderSchedule();
-      }
-
-      const result = await tryRegisterReservation(
-        targetLab.id,
-        occupiedSlot.slotId,
-        "Prof. Simulação",
-        "Teste de Conflito"
-      );
-
-      if (!result.ok && result.reason === "conflict") {
-        const timeDef = findTimeDefById(occupiedSlot.slotId);
-        const timeLabel = timeDef ? timeDef.time : occupiedSlot.slotId;
-        showConflictAlert(
-          "Horário bloqueado pelo servidor (HTTP 409): " +
-            targetLab.name +
-            " (" +
-            timeLabel +
-            ") — Estado atual: " +
-            occupiedSlot.status +
-            ".",
-          false
-        );
-      } else if (!result.ok) {
-        showAlertBanner(
-          result.message || "Falha ao simular tentativa de conflito.",
-          "",
-          false
-        );
-      }
-    } finally {
-      isRequestInFlight = false;
-    }
-  }
-
   async function handleReserveSubmit(event) {
     event.preventDefault();
     if (!pendingReservation || isRequestInFlight) return;
 
     const professorValue = dom.inputProfessor.value.trim();
     const subjectValue = dom.inputSubject.value.trim();
+    const activityValue = dom.inputActivity ? dom.inputActivity.value.trim() : "";
 
     let firstInvalid = null;
 
@@ -1187,7 +1122,8 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
         reservedLabId,
         reservedSlotId,
         professorValue,
-        subjectValue
+        subjectValue,
+        activityValue
       );
 
       if (!result.ok) {
@@ -1542,7 +1478,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     dom.btnHighContrast.addEventListener("click", function () {
       applyHighContrast(!isHighContrast, true);
     });
-    
+
     dom.btnCloseConflictAlert.addEventListener("click", function () {
       hideConflictAlert();
       dom.schedulePanel.focus();
@@ -1601,12 +1537,12 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
         dom.statusFilterButtons.forEach(function (b) {
           b.setAttribute("aria-pressed", String(b.dataset.statusFilter === activeStatusFilter));
         });
-
+        
         renderSchedule();
         announce("Filtro aplicado: " + btn.textContent.trim() + ".");
       });
-
     });
+
     await loadScheduleFromApi();
     renderLabTabs();
     renderSchedule();

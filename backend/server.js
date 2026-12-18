@@ -77,6 +77,7 @@ app.get("/api/reservas", async (req, res) => {
         r.horario_slot,
         r.professor,
         r.disciplina,
+        r.atividade,
         r.status,
         r.criado_em,
         r.atualizado_em
@@ -117,13 +118,15 @@ app.post("/api/reservas", async (req, res) => {
       data_reserva: rawDate,
       horario_slot: horarioSlot,
       professor,
-      disciplina
+      disciplina,
+      atividade
     } = req.body || {};
 
     const laboratorioId = await resolveLabId(rawLabId);
     const dataReserva = isValidDateString(rawDate) ? rawDate : getLocalDateString();
     const professorClean = typeof professor === "string" ? professor.trim() : "";
     const disciplinaClean = typeof disciplina === "string" ? disciplina.trim() : "";
+    const atividadeClean = typeof atividade === "string" ? atividade.trim() : "";
 
     if (!laboratorioId) {
       return res.status(400).json({ error: "Laboratório inválido ou não informado." });
@@ -140,9 +143,16 @@ app.post("/api/reservas", async (req, res) => {
     }
 
     const [result] = await pool.query(
-      `INSERT INTO reservas (laboratorio_id, data_reserva, horario_slot, professor, disciplina, status)
-       VALUES (?, ?, ?, ?, ?, 'Pendente de Autorização')`,
-      [laboratorioId, dataReserva, horarioSlot, professorClean, disciplinaClean]
+      `INSERT INTO reservas (laboratorio_id, data_reserva, horario_slot, professor, disciplina, atividade, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'Pendente de Autorização')`,
+      [
+        laboratorioId,
+        dataReserva,
+        horarioSlot,
+        professorClean,
+        disciplinaClean,
+        atividadeClean || null
+      ]
     );
 
     const [createdRows] = await pool.query(
@@ -155,6 +165,7 @@ app.post("/api/reservas", async (req, res) => {
         r.horario_slot,
         r.professor,
         r.disciplina,
+        r.atividade,
         r.status
       FROM reservas r
       INNER JOIN laboratorios l ON l.id = r.laboratorio_id
