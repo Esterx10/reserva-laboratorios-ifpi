@@ -136,12 +136,43 @@
         <div class="schedule-panel__header">
           <div class="schedule-panel__meta">
             <h2 id="titulo-agenda" class="schedule-panel__title">Laboratório 01 — Grade Horária Diária</h2>
-            <div id="resumo-agenda" class="schedule-summary" aria-label="Resumo de ocupação do laboratório">
-              <!-- Resumo preenchido dinamicamente -->
-            </div>
+            <p id="data-agenda" class="schedule-date" aria-live="polite"></p>
+          </div>
+
+          <!-- Filtros com contagem integrada -->
+          <div class="status-filters status-filters--inline" role="group" aria-label="Filtrar horários por status">
+            <button type="button" class="filter-pill" data-status-filter="todos" aria-pressed="true">
+              Todos <span class="filter-count" id="count-todos">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-status-filter="Disponível" aria-pressed="false">
+              Disponíveis <span class="filter-count" id="count-avail">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-status-filter="Pendente de Autorização" aria-pressed="false">
+              Pendentes <span class="filter-count" id="count-pend">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-status-filter="Reservado" aria-pressed="false">
+              Reservados <span class="filter-count" id="count-res">0</span>
+            </button>
           </div>
         </div>
 
+        <!-- Navegação semanal (Seg a Sáb) + Seletor de data -->
+        <div class="week-nav" role="region" aria-label="Selecionar dia da semana">
+          <div id="week-days-list" class="week-days" role="group" aria-label="Dias da semana de segunda a sábado">
+            <!-- Botões Seg a Sáb gerados dinamicamente -->
+          </div>
+
+          <div class="week-date-picker">
+            <label for="input-data-agenda" class="week-date-picker__label">Outra data:</label>
+            <input
+              type="date"
+              id="input-data-agenda"
+              class="week-date-picker__input"
+              aria-label="Escolher outra data no calendário"
+            >
+          </div>
+        </div>
+        
         <div id="conflict-alert" class="conflict-alert" tabindex="-1" hidden>
           <div class="conflict-alert__main">
             <span class="conflict-alert__icon" aria-hidden="true">
@@ -160,23 +191,6 @@
             <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 6 6 18M6 6l12 12"></path>
             </svg>
-          </button>
-        </div>
-
-        <!-- Filtros de Consulta por Status -->
-        <div class="status-filters" role="group" aria-label="Filtrar horários por status">
-          <span class="status-filters__label" aria-hidden="true">Filtrar por:</span>
-          <button type="button" class="filter-pill" data-status-filter="todos" aria-pressed="true">
-            Todos
-          </button>
-          <button type="button" class="filter-pill" data-status-filter="Disponível" aria-pressed="false">
-            Disponíveis
-          </button>
-          <button type="button" class="filter-pill" data-status-filter="Pendente de Autorização" aria-pressed="false">
-            Pendentes
-          </button>
-          <button type="button" class="filter-pill" data-status-filter="Reservado" aria-pressed="false">
-            Reservados
           </button>
         </div>
 
@@ -265,7 +279,7 @@
           >
           <p id="erro-disciplina" class="field-error" role="alert"></p>
         </div>
-        
+
         <div class="form-group">
           <label for="input-atividade" class="form-label">
             Atividade da Aula <span class="form-optional">(opcional)</span>

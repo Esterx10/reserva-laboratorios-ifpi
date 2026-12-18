@@ -48,6 +48,7 @@
   let activeLabId = "lab-1";
   let activeProfile = "professor";
   let activeStatusFilter = "todos";
+  let selectedDate = getTodayDateString();
   let currentFontScale = FONT_LIMITS.defaultScale;
   let isHighContrast = false;
   let pendingReservation = null;
@@ -63,7 +64,13 @@
     tablist: document.getElementById("lab-tablist"),
     schedulePanel: document.getElementById("painel-agenda"),
     scheduleTitle: document.getElementById("titulo-agenda"),
-    scheduleSummary: document.getElementById("resumo-agenda"),
+    scheduleDate: document.getElementById("data-agenda"),
+    weekDaysList: document.getElementById("week-days-list"),
+    inputDateAgenda: document.getElementById("input-data-agenda"),
+    countTodos: document.getElementById("count-todos"),
+    countAvail: document.getElementById("count-avail"),
+    countPend: document.getElementById("count-pend"),
+    countRes: document.getElementById("count-res"),
     scheduleShifts: document.getElementById("grade-horaria-turnos"),
     conflictAlert: document.getElementById("conflict-alert"),
     conflictAlertLive: document.getElementById("conflict-alert-live"),
@@ -125,6 +132,107 @@
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const day = String(now.getDate()).padStart(2, "0");
     return year + "-" + month + "-" + day;
+  }
+
+  function formatDateToIso(dateObj) {
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const day = String(dateObj.getDate()).padStart(2, "0");
+    return year + "-" + month + "-" + day;
+  }
+
+  function parseIsoDateLocal(isoStr) {
+    const parts = isoStr.split("-").map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function getMondayOfWeek(dateObj) {
+    const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    const day = d.getDay(); // 0 = dom, 1 = seg, ..., 6 = sáb
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
+  function renderWeekStrip() {
+    if (!dom.weekDaysList) return;
+    dom.weekDaysList.innerHTML = "";
+
+    const dayLabels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const baseDate = parseIsoDateLocal(selectedDate);
+    const monday = getMondayOfWeek(baseDate);
+
+    dayLabels.forEach(function (label, index) {
+      const current = new Date(
+        monday.getFullYear(),
+        monday.getMonth(),
+        monday.getDate() + index
+      );
+      const iso = formatDateToIso(current);
+      const isSelected = iso === selectedDate;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "week-day-btn";
+      btn.dataset.date = iso;
+      btn.setAttribute("aria-pressed", String(isSelected));
+      btn.setAttribute(
+        "aria-label",
+        current.toLocaleDateString("pt-BR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long"
+        })
+      );
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "week-day-btn__name";
+      nameSpan.textContent = label;
+
+      const numSpan = document.createElement("span");
+      numSpan.className = "week-day-btn__num";
+      numSpan.textContent = String(current.getDate()).padStart(2, "0");
+
+      btn.appendChild(nameSpan);
+      btn.appendChild(numSpan);
+
+      btn.addEventListener("click", function () {
+        selectDate(iso);
+      });
+
+      dom.weekDaysList.appendChild(btn);
+    });
+
+    if (dom.inputDateAgenda) {
+      dom.inputDateAgenda.value = selectedDate;
+    }
+  }
+
+  async function selectDate(isoDate) {
+    if (!isoDate || isoDate === selectedDate) return;
+
+    const chosen = parseIsoDateLocal(isoDate);
+    if (chosen.getDay() === 0) {
+      showAlertBanner(
+        "Domingo não possui horário de reserva.",
+        "Selecione uma data de segunda-feira a sábado.",
+        false
+      );
+      if (dom.inputDateAgenda) dom.inputDateAgenda.value = selectedDate;
+      return;
+    }
+
+    selectedDate = isoDate;
+    hideConflictAlert();
+    renderWeekStrip();
+    await loadScheduleFromApi();
+    const summary = renderSchedule();
+    announce(
+      "Data alterada para " +
+        chosen.toLocaleDateString("pt-BR") +
+        ". " +
+        formatLabSummaryAnnouncement(summary)
+    );
   }
 
   function getAllSlotDefinitions() {
@@ -192,7 +300,7 @@
   }
 
   async function loadScheduleFromApi() {
-    const url = API_BASE_URL + "?data=" + encodeURIComponent(getTodayDateString());
+    const url = API_BASE_URL + "?data=" + encodeURIComponent(selectedDate);
     try {
       const response = await fetch(url);
       if (!response.ok) {
@@ -623,64 +731,68 @@
     top.appendChild(timeGroup);
     top.appendChild(badge);
 
-    // Detalhes: Disciplina, Professor Responsável e Atividade da Aula (quando preenchida)
-    const details = document.createElement("dl");
-    details.className = "slot-details";
+    if (isAvailable) {
+      const freeNote = document.createElement("p");
+      freeNote.className = "slot-free-note";
+      freeNote.textContent = "Horário livre para agendamento.";
+      li.appendChild(top);
+      li.appendChild(freeNote);
+    } else {
+      // Detalhes: Disciplina, Professor Responsável e Atividade da Aula (quando preenchida)
+      const details = document.createElement("dl");
+      details.className = "slot-details";
 
-    const subjectItem = document.createElement("div");
-    subjectItem.className = "slot-detail-item";
+      const subjectItem = document.createElement("div");
+      subjectItem.className = "slot-detail-item";
 
-    const subjectDt = document.createElement("dt");
-    subjectDt.className = "slot-detail-label";
-    subjectDt.textContent = "Matéria / Disciplina";
+      const subjectDt = document.createElement("dt");
+      subjectDt.className = "slot-detail-label";
+      subjectDt.textContent = "Matéria / Disciplina";
 
-    const subjectDd = document.createElement("dd");
-    subjectDd.className = entry.subject
-      ? "slot-detail-value"
-      : "slot-detail-value slot-detail-value--empty";
-    subjectDd.textContent = entry.subject || "Horário livre (sem disciplina)";
+      const subjectDd = document.createElement("dd");
+      subjectDd.className = "slot-detail-value";
+      subjectDd.textContent = entry.subject || "Não informada";
 
-    subjectItem.appendChild(subjectDt);
-    subjectItem.appendChild(subjectDd);
+      subjectItem.appendChild(subjectDt);
+      subjectItem.appendChild(subjectDd);
 
-    const profItem = document.createElement("div");
-    profItem.className = "slot-detail-item";
+      const profItem = document.createElement("div");
+      profItem.className = "slot-detail-item";
 
-    const profDt = document.createElement("dt");
-    profDt.className = "slot-detail-label";
-    profDt.textContent = "Professor Responsável";
+      const profDt = document.createElement("dt");
+      profDt.className = "slot-detail-label";
+      profDt.textContent = "Professor Responsável";
 
-    const profDd = document.createElement("dd");
-    profDd.className = entry.professor
-      ? "slot-detail-value"
-      : "slot-detail-value slot-detail-value--empty";
-    profDd.textContent = entry.professor || "Não atribuído";
+      const profDd = document.createElement("dd");
+      profDd.className = "slot-detail-value";
+      profDd.textContent = entry.professor || "Não atribuído";
 
-    profItem.appendChild(profDt);
-    profItem.appendChild(profDd);
+      profItem.appendChild(profDt);
+      profItem.appendChild(profDd);
 
-    details.appendChild(subjectItem);
-    details.appendChild(profItem);
+      details.appendChild(subjectItem);
+      details.appendChild(profItem);
 
-    if (entry.activity) {
-      const actItem = document.createElement("div");
-      actItem.className = "slot-detail-item";
+      if (entry.activity) {
+        const actItem = document.createElement("div");
+        actItem.className = "slot-detail-item";
 
-      const actDt = document.createElement("dt");
-      actDt.className = "slot-detail-label";
-      actDt.textContent = "Atividade da Aula";
+        const actDt = document.createElement("dt");
+        actDt.className = "slot-detail-label";
+        actDt.textContent = "Atividade da Aula";
 
-      const actDd = document.createElement("dd");
-      actDd.className = "slot-detail-value";
-      actDd.textContent = entry.activity;
+        const actDd = document.createElement("dd");
+        actDd.className = "slot-detail-value";
+        actDd.textContent = entry.activity;
 
-      actItem.appendChild(actDt);
-      actItem.appendChild(actDd);
-      details.appendChild(actItem);
+        actItem.appendChild(actDt);
+        actItem.appendChild(actDd);
+        details.appendChild(actItem);
+      }
+
+      li.appendChild(top);
+      li.appendChild(details);
     }
-
-    li.appendChild(top);
-    li.appendChild(details);
 
     const actions = document.createElement("div");
     actions.className = "slot-card__actions";
@@ -807,6 +919,18 @@
     dom.schedulePanel.setAttribute("aria-labelledby", "tab-" + activeLab.id);
     dom.scheduleTitle.textContent = activeLab.name + " — Grade Horária Diária";
 
+    if (dom.scheduleDate) {
+      dom.scheduleDate.textContent = parseIsoDateLocal(selectedDate).toLocaleDateString(
+        "pt-BR",
+        {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }
+      );
+    }
+
     let availableCount = 0;
     let pendingCount = 0;
     let reservedCount = 0;
@@ -878,41 +1002,11 @@
       dom.scheduleShifts.appendChild(shiftSection);
     });
 
-    dom.scheduleSummary.innerHTML = "";
-
-    const availPill = document.createElement("span");
-    availPill.className = "summary-pill summary-pill--available";
-    availPill.appendChild(createStatusSvg("Disponível"));
-    const availText = document.createElement("span");
-    availText.textContent =
-      availableCount === 1
-        ? "1 Disponível"
-        : availableCount + " Disponíveis";
-    availPill.appendChild(availText);
-
-    const pendPill = document.createElement("span");
-    pendPill.className = "summary-pill summary-pill--pending";
-    pendPill.appendChild(createStatusSvg("Pendente de Autorização"));
-    const pendText = document.createElement("span");
-    pendText.textContent =
-      pendingCount === 1
-        ? "1 Pendente de Autorização"
-        : pendingCount + " Pendentes de Autorização";
-    pendPill.appendChild(pendText);
-
-    const resPill = document.createElement("span");
-    resPill.className = "summary-pill summary-pill--reserved";
-    resPill.appendChild(createStatusSvg("Reservado"));
-    const resText = document.createElement("span");
-    resText.textContent =
-      reservedCount === 1
-        ? "1 Reservado"
-        : reservedCount + " Reservados";
-    resPill.appendChild(resText);
-
-    dom.scheduleSummary.appendChild(availPill);
-    dom.scheduleSummary.appendChild(pendPill);
-    dom.scheduleSummary.appendChild(resPill);
+    const totalCount = availableCount + pendingCount + reservedCount;
+    if (dom.countTodos) dom.countTodos.textContent = String(totalCount);
+    if (dom.countAvail) dom.countAvail.textContent = String(availableCount);
+    if (dom.countPend) dom.countPend.textContent = String(pendingCount);
+    if (dom.countRes) dom.countRes.textContent = String(reservedCount);
 
     return {
       labName: activeLab.name,
@@ -1031,7 +1125,7 @@
         },
         body: JSON.stringify({
           laboratorio_id: targetLab.dbId,
-          data_reserva: getTodayDateString(),
+          data_reserva: selectedDate,
           horario_slot: slotId,
           professor: professorValue,
           disciplina: subjectValue,
@@ -1537,12 +1631,21 @@
         dom.statusFilterButtons.forEach(function (b) {
           b.setAttribute("aria-pressed", String(b.dataset.statusFilter === activeStatusFilter));
         });
-        
+
         renderSchedule();
         announce("Filtro aplicado: " + btn.textContent.trim() + ".");
       });
     });
 
+    if (dom.inputDateAgenda) {
+      dom.inputDateAgenda.addEventListener("change", function () {
+        if (dom.inputDateAgenda.value) {
+          selectDate(dom.inputDateAgenda.value);
+        }
+      });
+    }
+
+    renderWeekStrip();
     await loadScheduleFromApi();
     renderLabTabs();
     renderSchedule();
