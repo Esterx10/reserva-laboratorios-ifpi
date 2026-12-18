@@ -212,7 +212,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
       }
       showAlertBanner(
         "Não foi possível conectar ao servidor da API.",
-        "Verifique se o backend em http://localhost:3000 e o banco MySQL estão em execução.",
+        "Aguarde alguns segundos (o servidor gratuito pode estar iniciando) ou verifique se a API e o banco estão ativos.",
         false
       );
       return false;
@@ -1045,7 +1045,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
       return {
         ok: false,
         reason: "network",
-        message: "Erro de conexão com o servidor em http://localhost:3000."
+        message: "Erro de conexão com o servidor. Aguarde alguns segundos e tente novamente."
       };
     }
   }
