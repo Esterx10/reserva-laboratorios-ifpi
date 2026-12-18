@@ -47,6 +47,7 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
   let labsData = [];
   let activeLabId = "lab-1";
   let activeProfile = "professor";
+  let activeStatusFilter = "todos";
   let currentFontScale = FONT_LIMITS.defaultScale;
   let isHighContrast = false;
   let pendingReservation = null;
@@ -64,7 +65,6 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     scheduleTitle: document.getElementById("titulo-agenda"),
     scheduleSummary: document.getElementById("resumo-agenda"),
     scheduleShifts: document.getElementById("grade-horaria-turnos"),
-    btnSimulateConflict: document.getElementById("btn-simular-conflito"),
     conflictAlert: document.getElementById("conflict-alert"),
     conflictAlertLive: document.getElementById("conflict-alert-live"),
     conflictAlertMsg: document.getElementById("conflict-alert-msg"),
@@ -95,7 +95,8 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     btnFontDecrease: document.getElementById("btn-font-decrease"),
     btnFontIncrease: document.getElementById("btn-font-increase"),
     fontScaleIndicator: document.getElementById("font-scale-indicator"),
-    btnHighContrast: document.getElementById("btn-high-contrast")
+    btnHighContrast: document.getElementById("btn-high-contrast"),
+    statusFilterButtons: document.querySelectorAll("[data-status-filter]")
   };
 
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -818,6 +819,8 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
       const grid = document.createElement("ul");
       grid.className = "cards-grid";
 
+      let visibleInShift = 0;
+
       shift.slots.forEach(function (timeDef) {
         const entry =
           activeLab.slots.find(function (item) {
@@ -837,15 +840,24 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
           reservedCount += 1;
         }
 
-        grid.appendChild(createSlotCard(timeDef, entry, activeLab));
+        if (activeStatusFilter === "todos" || entry.status === activeStatusFilter) {
+          grid.appendChild(createSlotCard(timeDef, entry, activeLab));
+          visibleInShift += 1;
+        }
       });
 
       shiftSection.appendChild(shiftHeader);
-      shiftSection.appendChild(grid);
+      if (visibleInShift > 0) {
+        shiftSection.appendChild(grid);
+      } else {
+        const emptyMsg = document.createElement("p");
+        emptyMsg.className = "empty-filter-state";
+        emptyMsg.textContent = "Nenhum horário neste turno corresponde ao filtro selecionado.";
+        shiftSection.appendChild(emptyMsg);
+      }
       dom.scheduleShifts.appendChild(shiftSection);
     });
 
-    // Atualiza resumo de disponibilidade no cabeçalho do painel
     dom.scheduleSummary.innerHTML = "";
 
     const availPill = document.createElement("span");
@@ -1530,10 +1542,10 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
     dom.btnHighContrast.addEventListener("click", function () {
       applyHighContrast(!isHighContrast, true);
     });
-    dom.btnSimulateConflict.addEventListener("click", handleSimulateConflict);
+    
     dom.btnCloseConflictAlert.addEventListener("click", function () {
       hideConflictAlert();
-      dom.btnSimulateConflict.focus();
+      dom.schedulePanel.focus();
     });
 
     dom.reserveForm.addEventListener("submit", handleReserveSubmit);
@@ -1580,6 +1592,21 @@ const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reserva
       }
     });
 
+    dom.statusFilterButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const selected = btn.dataset.statusFilter;
+        if (activeStatusFilter === selected) return;
+        activeStatusFilter = selected;
+
+        dom.statusFilterButtons.forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.statusFilter === activeStatusFilter));
+        });
+
+        renderSchedule();
+        announce("Filtro aplicado: " + btn.textContent.trim() + ".");
+      });
+
+    });
     await loadScheduleFromApi();
     renderLabTabs();
     renderSchedule();

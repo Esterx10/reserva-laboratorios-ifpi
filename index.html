@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IFPI — Campus Angical | Sistema de Reserva de Horários dos Laboratórios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -136,15 +140,6 @@
               <!-- Resumo preenchido dinamicamente -->
             </div>
           </div>
-
-          <button type="button" id="btn-simular-conflito" class="btn-simulate-conflict">
-            <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-              <line x1="12" y1="9" x2="12" y2="13"></line>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-            <span>Simular Tentativa de Conflito</span>
-          </button>
         </div>
 
         <div id="conflict-alert" class="conflict-alert" tabindex="-1" hidden>
@@ -165,6 +160,23 @@
             <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 6 6 18M6 6l12 12"></path>
             </svg>
+          </button>
+        </div>
+
+        <!-- Filtros de Consulta por Status -->
+        <div class="status-filters" role="group" aria-label="Filtrar horários por status">
+          <span class="status-filters__label" aria-hidden="true">Filtrar por:</span>
+          <button type="button" class="filter-pill" data-status-filter="todos" aria-pressed="true">
+            Todos
+          </button>
+          <button type="button" class="filter-pill" data-status-filter="Disponível" aria-pressed="false">
+            Disponíveis
+          </button>
+          <button type="button" class="filter-pill" data-status-filter="Pendente de Autorização" aria-pressed="false">
+            Pendentes
+          </button>
+          <button type="button" class="filter-pill" data-status-filter="Reservado" aria-pressed="false">
+            Reservados
           </button>
         </div>
 
