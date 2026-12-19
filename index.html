@@ -10,15 +10,109 @@
 
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="not-logged">
   <a href="#conteudo-principal" class="skip-link">Ir para o conteúdo principal</a>
+
+  <!-- Tela de Login / Cadastro em Split-Screen -->
+  <section id="tela-login" class="login-screen" aria-labelledby="titulo-login">
+    <div class="login-shell">
+      <!-- Lado Esquerdo: Marca e Destaque Visual -->
+      <div class="login-hero">
+        <div class="login-hero__dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+          <span></span><span></span><span></span>
+        </div>
+
+        <div class="login-hero__brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="28" height="36" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+              <circle cx="6" cy="6" r="5" fill="#ef4444" />
+              <rect x="13" y="1" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="25" y="1" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="1" y="13" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="13" y="13" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="1" y="25" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="13" y="25" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="25" y="25" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="1" y="37" width="10" height="10" rx="2" fill="#ffffff" />
+              <rect x="13" y="37" width="10" height="10" rx="2" fill="#ffffff" />
+            </svg>
+          </div>
+          <span>IFPI — Campus Angical</span>
+        </div>
+
+        <div class="login-hero__content">
+          <h2>Organize suas aulas práticas sem complicação.</h2>
+          <p>
+            Consulte a disponibilidade dos laboratórios, solicite reservas por turno
+            e acompanhe confirmações em tempo real (07:00 às 22:00).
+          </p>
+        </div>
+
+        <div class="login-hero__footer">
+          <span class="hero-pill">Manhã • Tarde • Noite</span>
+          <span class="hero-pill">Acesso Professor &amp; Coordenador</span>
+        </div>
+      </div>
+
+      <!-- Lado Direito: Formulário -->
+      <div class="login-panel">
+        <div class="login-card">
+          <div class="login-card__header">
+            <h1 id="titulo-login" class="login-card__title">Acesse sua conta</h1>
+            <p class="login-card__subtitle">Entre com seu e-mail institucional ou crie uma conta.</p>
+          </div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Tipo de acesso">
+            <button type="button" id="tab-auth-login" class="auth-tab" role="tab" aria-selected="true">
+              Entrar
+            </button>
+            <button type="button" id="tab-auth-register" class="auth-tab" role="tab" aria-selected="false">
+              Criar Conta
+            </button>
+          </div>
+
+          <form id="form-auth" class="login-form" novalidate>
+            <div id="auth-field-nome" class="form-group" hidden>
+              <label for="input-auth-nome" class="form-label">Nome Completo *</label>
+              <input type="text" id="input-auth-nome" class="form-input" placeholder="Ex.: Prof. Maria Souza">
+            </div>
+
+            <div class="form-group">
+              <label for="input-auth-email" class="form-label">E-mail *</label>
+              <input type="email" id="input-auth-email" class="form-input" required placeholder="seu.email@ifpi.edu.br">
+            </div>
+
+            <div class="form-group">
+              <label for="input-auth-senha" class="form-label">Senha *</label>
+              <input type="password" id="input-auth-senha" class="form-input" required placeholder="Digite sua senha">
+            </div>
+
+            <div id="auth-field-perfil" class="form-group" hidden>
+              <label for="input-auth-perfil" class="form-label">Perfil de Acesso *</label>
+              <select id="input-auth-perfil" class="form-input">
+                <option value="professor">Professor</option>
+                <option value="coordenador">Coordenador</option>
+              </select>
+            </div>
+
+            <p id="erro-auth" class="field-error" role="alert"></p>
+
+            <button type="submit" id="btn-submit-auth" class="btn-primary login-submit">
+              Entrar
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Cabeçalho Institucional Integrado (IFPI — Campus Angical + Controles de Acessibilidade) -->
   <header class="site-header">
     <div class="container site-header__inner">
       <div class="brand-block">
         <div class="brand-logo" aria-hidden="true">
-          <!-- Logotipo vetorial minimalista com blocos geométricos do Instituto Federal -->
           <svg width="36" height="36" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
             <circle cx="6" cy="6" r="5" fill="var(--ifpi-circle-accent)" />
             <rect x="13" y="1" width="10" height="10" rx="2" fill="currentColor" />
@@ -44,34 +138,9 @@
       </div>
 
       <div class="header-actions">
-        <div class="profile-switcher" role="group" aria-label="Selecionar perfil de acesso">
-          <button
-            type="button"
-            id="btn-role-professor"
-            class="profile-btn"
-            data-profile="professor"
-            aria-pressed="true"
-          >
-            <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>Perfil: Professor</span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-role-coordinator"
-            class="profile-btn"
-            data-profile="coordenador"
-            aria-pressed="false"
-          >
-            <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              <path d="m9 12 2 2 4-4"></path>
-            </svg>
-            <span>Perfil: Coordenador</span>
-          </button>
+        <div class="user-session">
+          <span id="user-badge" class="user-badge">—</span>
+          <button type="button" id="btn-sair" class="btn-logout">Sair</button>
         </div>
 
         <div class="a11y-controls" role="region" aria-label="Ferramentas de acessibilidade">
@@ -146,6 +215,19 @@
           <div class="schedule-panel__meta">
             <h2 id="titulo-agenda" class="schedule-panel__title">Laboratório 01 — Grade Horária Diária</h2>
             <p id="data-agenda" class="schedule-date" aria-live="polite"></p>
+            <button
+              type="button"
+              id="btn-imprimir-agenda"
+              class="btn-print-schedule"
+              aria-label="Imprimir agenda do dia ou salvar em PDF"
+            >
+              <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span>Imprimir Agenda</span>
+            </button>
           </div>
 
           <!-- Filtros com contagem integrada -->
@@ -444,5 +526,6 @@
   </footer>
 
   <script src="script.js"></script>
+
 </body>
 </html>

@@ -1799,3 +1799,314 @@ html.high-contrast .multi-slot-checkbox {
   accent-color: #ffff00;
 }
 
+/* =========================================================
+   Abas em linha única com rolagem horizontal suave
+   ========================================================= */
+.lab-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.65rem;
+  padding-bottom: 0.5rem;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lab-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   Botão Imprimir Agenda
+   ========================================================= */
+.btn-print-schedule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: #ffffff;
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-print-schedule:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.btn-print-schedule:focus-visible {
+  outline: 3px solid #166534;
+  outline-offset: 2px;
+}
+
+html.high-contrast .btn-print-schedule {
+  background-color: #000000;
+  color: #ffff00;
+  border: 2px solid #ffff00;
+}
+
+/* =========================================================
+   Estilo limpo para impressão / PDF
+   ========================================================= */
+@media print {
+  .skip-link,
+  .header-actions,
+  .lab-selector-section,
+  .week-nav,
+  .status-filters,
+  .slot-card__actions,
+  .btn-print-schedule,
+  .conflict-alert,
+  .toast-region,
+  .site-footer {
+    display: none !important;
+  }
+
+  body,
+  .schedule-panel {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .cards-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 0.6rem !important;
+  }
+
+  .slot-card {
+    break-inside: avoid;
+    border: 1px solid #9ca3af !important;
+    background: #ffffff !important;
+    padding: 0.6rem !important;
+  }
+}
+
+/* =========================================================
+   Tela de Login Split-Screen (IFPI)
+   ========================================================= */
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #e7f0ec 0%, #f5f7f6 100%);
+}
+
+.login-shell {
+  width: 100%;
+  max-width: 980px;
+  min-height: 580px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  background: #ffffff;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  box-shadow: 0 24px 50px -12px rgba(15, 61, 46, 0.22);
+}
+
+/* Lado Esquerdo (Hero Verde Institucional) */
+.login-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.75rem;
+  background: linear-gradient(155deg, #0d3b2b 0%, #14533d 55%, #166534 100%);
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.login-hero__dots {
+  position: absolute;
+  top: 2rem;
+  right: 2rem;
+  display: grid;
+  grid-template-columns: repeat(3, 12px);
+  gap: 10px;
+  opacity: 0.22;
+}
+
+.login-hero__dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.login-hero__brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.login-hero__content {
+  position: relative;
+  z-index: 1;
+  max-width: 390px;
+  margin: 2rem 0;
+}
+
+.login-hero__content h2 {
+  margin: 0 0 1rem;
+  font-size: 2.15rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.login-hero__content p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.login-hero__footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hero-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f0fdf4;
+}
+
+/* Lado Direito (Card do Formulário) */
+.login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem;
+  background: #faf9f6;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 360px;
+}
+
+.login-card__header {
+  margin-bottom: 1.5rem;
+}
+
+.login-card__title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.login-card__subtitle {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: #64748b;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  background: #eceae4;
+  padding: 0.3rem;
+  border-radius: 0.7rem;
+  margin-bottom: 1.4rem;
+}
+
+.auth-tab {
+  border: none;
+  background: transparent;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.auth-tab[aria-selected="true"] {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
+}
+
+.login-form .form-group {
+  margin-bottom: 1rem;
+}
+
+.login-form .form-input {
+  background: #ffffff;
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: 0.6rem;
+  min-height: 2.9rem;
+  border-radius: 0.7rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Responsivo para celular */
+@media (max-width: 820px) {
+  .login-shell {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .login-hero {
+    padding: 2rem 1.75rem;
+  }
+
+  .login-hero__content {
+    margin: 1.5rem 0;
+  }
+
+  .login-hero__content h2 {
+    font-size: 1.65rem;
+  }
+
+  .login-panel {
+    padding: 2rem 1.5rem;
+  }
+}
+
+/* Esconde o app quando não estiver logado */
+body.not-logged .site-header,
+body.not-logged .main-content,
+body.not-logged .site-footer {
+  display: none !important;
+}
+
+body:not(.not-logged) .login-screen {
+  display: none !important;
+}

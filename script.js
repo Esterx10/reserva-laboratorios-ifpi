@@ -3,9 +3,11 @@
 
   const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reservas";
   const LABS_API_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/laboratorios";
+  const AUTH_API_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/auth";
 
   const STORAGE_KEYS = {
     profile: "lab_active_profile_v1",
+    user: "lab_logged_user_v1",
     fontScale: "lab_a11y_font_scale_v1",
     highContrast: "lab_a11y_high_contrast_v1"
   };
@@ -87,6 +89,7 @@
     schedulePanel: document.getElementById("painel-agenda"),
     scheduleTitle: document.getElementById("titulo-agenda"),
     scheduleDate: document.getElementById("data-agenda"),
+    btnPrintSchedule: document.getElementById("btn-imprimir-agenda"),
     weekDaysList: document.getElementById("week-days-list"),
     inputDateAgenda: document.getElementById("input-data-agenda"),
     countTodos: document.getElementById("count-todos"),
@@ -122,18 +125,29 @@
     btnCloseCancelModal: document.getElementById("btn-fechar-cancelamento"),
     btnKeepReservation: document.getElementById("btn-manter-reserva"),
     btnConfirmCancellation: document.getElementById("btn-confirmar-cancelamento"),
-    btnRoleProfessor: document.getElementById("btn-role-professor"),
-    btnRoleCoordinator: document.getElementById("btn-role-coordinator"),
     btnFontDecrease: document.getElementById("btn-font-decrease"),
     btnFontIncrease: document.getElementById("btn-font-increase"),
     fontScaleIndicator: document.getElementById("font-scale-indicator"),
     btnHighContrast: document.getElementById("btn-high-contrast"),
-    statusFilterButtons: document.querySelectorAll("[data-status-filter]")
+    statusFilterButtons: document.querySelectorAll("[data-status-filter]"),
+    userBadge: document.getElementById("user-badge"),
+    btnSair: document.getElementById("btn-sair"),
+    authForm: document.getElementById("form-auth"),
+    tabAuthLogin: document.getElementById("tab-auth-login"),
+    tabAuthRegister: document.getElementById("tab-auth-register"),
+    authFieldNome: document.getElementById("auth-field-nome"),
+    authFieldPerfil: document.getElementById("auth-field-perfil"),
+    inputAuthNome: document.getElementById("input-auth-nome"),
+    inputAuthEmail: document.getElementById("input-auth-email"),
+    inputAuthSenha: document.getElementById("input-auth-senha"),
+    inputAuthPerfil: document.getElementById("input-auth-perfil"),
+    errorAuth: document.getElementById("erro-auth"),
+    btnSubmitAuth: document.getElementById("btn-submit-auth")
   };
 
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  // Utilitários de armazenamento seguro (apenas preferências de acessibilidade e perfil)
+  // Utilitários de armazenamento seguro
   function readStorage(key) {
     try {
       return window.localStorage.getItem(key);
@@ -172,7 +186,7 @@
 
   function getMondayOfWeek(dateObj) {
     const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-    const day = d.getDay(); // 0 = dom, 1 = seg, ..., 6 = sáb
+    const day = d.getDay();
     const diff = day === 0 ? -6 : 1 - day;
     d.setDate(d.getDate() + diff);
     return d;
@@ -355,7 +369,6 @@
     }
   }
 
-  // Anúncio acessível na região aria-live="polite"
   function announce(message) {
     dom.liveFeedback.textContent = "";
     window.requestAnimationFrame(function () {
@@ -390,7 +403,6 @@
     );
   }
 
-  // Alerta assertivo de conflito / duplicidade ou erro de rede
   function showAlertBanner(mainMsg, detailText, shouldFocusAlert) {
     dom.conflictAlertMsg.textContent = "";
     dom.conflictAlertDetail.textContent = "";
@@ -419,7 +431,6 @@
     dom.conflictAlertDetail.textContent = "";
   }
 
-  // Toast visual acessível (aria-live="polite")
   function showToast(message, variant) {
     if (toastTimerId) {
       window.clearTimeout(toastTimerId);
@@ -475,7 +486,6 @@
     }, 6000);
   }
 
-  // Criação de SVGs inline acessíveis
   function createSvgElement(width, height, strokeWidth) {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("aria-hidden", "true");
@@ -493,7 +503,6 @@
 
   function createComputerSvg() {
     const svg = createSvgElement(18, 18, 2);
-
     const monitor = document.createElementNS(SVG_NS, "rect");
     monitor.setAttribute("x", "2");
     monitor.setAttribute("y", "3");
@@ -511,19 +520,16 @@
 
   function createShiftSvg(shiftId) {
     const svg = createSvgElement(18, 18, 2);
-
     if (shiftId === "manha") {
       const sun = document.createElementNS(SVG_NS, "circle");
       sun.setAttribute("cx", "12");
       sun.setAttribute("cy", "12");
       sun.setAttribute("r", "4");
-
       const rays = document.createElementNS(SVG_NS, "path");
       rays.setAttribute(
         "d",
         "M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
       );
-
       svg.appendChild(sun);
       svg.appendChild(rays);
     } else if (shiftId === "noite") {
@@ -535,30 +541,24 @@
       clock.setAttribute("cx", "12");
       clock.setAttribute("cy", "12");
       clock.setAttribute("r", "9");
-
       const hands = document.createElementNS(SVG_NS, "path");
       hands.setAttribute("d", "M12 7v5l3 2");
-
       svg.appendChild(clock);
       svg.appendChild(hands);
     }
-
     return svg;
   }
 
   function createCalendarPlusSvg() {
     const svg = createSvgElement(17, 17, 2);
-
     const rect = document.createElementNS(SVG_NS, "rect");
     rect.setAttribute("x", "3");
     rect.setAttribute("y", "4");
     rect.setAttribute("width", "18");
     rect.setAttribute("height", "18");
     rect.setAttribute("rx", "2");
-
     const hooks = document.createElementNS(SVG_NS, "path");
     hooks.setAttribute("d", "M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4");
-
     svg.appendChild(rect);
     svg.appendChild(hooks);
     return svg;
@@ -566,17 +566,14 @@
 
   function createCalendarCancelSvg() {
     const svg = createSvgElement(17, 17, 2);
-
     const rect = document.createElementNS(SVG_NS, "rect");
     rect.setAttribute("x", "3");
     rect.setAttribute("y", "4");
     rect.setAttribute("width", "18");
     rect.setAttribute("height", "18");
     rect.setAttribute("rx", "2");
-
     const paths = document.createElementNS(SVG_NS, "path");
     paths.setAttribute("d", "M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4");
-
     svg.appendChild(rect);
     svg.appendChild(paths);
     return svg;
@@ -584,16 +581,13 @@
 
   function createStatusSvg(status) {
     const svg = createSvgElement(15, 15, 2.25);
-
     if (status === "Disponível") {
       const circle = document.createElementNS(SVG_NS, "circle");
       circle.setAttribute("cx", "12");
       circle.setAttribute("cy", "12");
       circle.setAttribute("r", "9");
-
       const check = document.createElementNS(SVG_NS, "path");
       check.setAttribute("d", "m9 12 2 2 4-4");
-
       svg.appendChild(circle);
       svg.appendChild(check);
     } else if (status === "Pendente de Autorização") {
@@ -610,21 +604,16 @@
       rect.setAttribute("width", "16");
       rect.setAttribute("height", "10");
       rect.setAttribute("rx", "2");
-
       const shackle = document.createElementNS(SVG_NS, "path");
       shackle.setAttribute("d", "M8 11V7a4 4 0 0 1 8 0v4");
-
       svg.appendChild(rect);
       svg.appendChild(shackle);
     }
-
     return svg;
   }
 
-  // Renderização das abas modernas de laboratórios
   function renderLabTabs() {
     dom.tablist.innerHTML = "";
-
     labsData.forEach(function (lab) {
       const isSelected = lab.id === activeLabId;
       const tab = document.createElement("button");
@@ -652,7 +641,6 @@
       tab.addEventListener("click", function () {
         selectLab(lab.id, false);
       });
-
       tab.addEventListener("keydown", handleTabKeydown);
       dom.tablist.appendChild(tab);
     });
@@ -664,7 +652,6 @@
     if (currentIndex === -1) return;
 
     let nextIndex = null;
-
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       nextIndex = (currentIndex + 1) % tabs.length;
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
@@ -688,16 +675,13 @@
     hideConflictAlert();
     renderLabTabs();
     const summary = renderSchedule();
-
     if (moveFocus) {
       const activeTab = document.getElementById("tab-" + activeLabId);
       if (activeTab) activeTab.focus();
     }
-
     announce(formatLabSummaryAnnouncement(summary));
   }
 
-  // Configuração visual por estado
   function getStatusMeta(status) {
     if (status === "Disponível") {
       return {
@@ -720,7 +704,6 @@
     };
   }
 
-  // Criação de um Card de Horário
   function createSlotCard(timeDef, entry, lab) {
     const isAvailable = entry.status === "Disponível";
     const statusMeta = getStatusMeta(entry.status);
@@ -730,7 +713,6 @@
     li.dataset.slotId = timeDef.id;
     li.setAttribute("tabindex", "-1");
 
-    // Topo do card: horário em destaque + badge de estado
     const top = document.createElement("div");
     top.className = "slot-card__top";
 
@@ -766,35 +748,28 @@
       li.appendChild(top);
       li.appendChild(freeNote);
     } else {
-      // Detalhes: Disciplina, Professor Responsável e Atividade da Aula (quando preenchida)
       const details = document.createElement("dl");
       details.className = "slot-details";
 
       const subjectItem = document.createElement("div");
       subjectItem.className = "slot-detail-item";
-
       const subjectDt = document.createElement("dt");
       subjectDt.className = "slot-detail-label";
       subjectDt.textContent = "Matéria / Disciplina";
-
       const subjectDd = document.createElement("dd");
       subjectDd.className = "slot-detail-value";
       subjectDd.textContent = entry.subject || "Não informada";
-
       subjectItem.appendChild(subjectDt);
       subjectItem.appendChild(subjectDd);
 
       const profItem = document.createElement("div");
       profItem.className = "slot-detail-item";
-
       const profDt = document.createElement("dt");
       profDt.className = "slot-detail-label";
       profDt.textContent = "Professor Responsável";
-
       const profDd = document.createElement("dd");
       profDd.className = "slot-detail-value";
       profDd.textContent = entry.professor || "Não atribuído";
-
       profItem.appendChild(profDt);
       profItem.appendChild(profDd);
 
@@ -804,15 +779,12 @@
       if (entry.activity) {
         const actItem = document.createElement("div");
         actItem.className = "slot-detail-item";
-
         const actDt = document.createElement("dt");
         actDt.className = "slot-detail-label";
         actDt.textContent = "Atividade da Aula";
-
         const actDd = document.createElement("dd");
         actDd.className = "slot-detail-value";
         actDd.textContent = entry.activity;
-
         actItem.appendChild(actDt);
         actItem.appendChild(actDd);
         details.appendChild(actItem);
@@ -831,23 +803,15 @@
       reserveBtn.className = "btn-reserve";
       reserveBtn.setAttribute(
         "aria-label",
-        "Reservar horário " +
-          timeDef.time +
-          " (" +
-          timeDef.period +
-          ") no " +
-          lab.name
+        "Reservar horário " + timeDef.time + " (" + timeDef.period + ") no " + lab.name
       );
       reserveBtn.appendChild(createCalendarPlusSvg());
-
       const btnLabel = document.createElement("span");
       btnLabel.textContent = "Reservar Horário";
       reserveBtn.appendChild(btnLabel);
-
       reserveBtn.addEventListener("click", function () {
         openReserveModal(lab, timeDef, reserveBtn);
       });
-
       actions.appendChild(reserveBtn);
     } else if (
       entry.status === "Pendente de Autorização" &&
@@ -859,22 +823,10 @@
       const authorizeBtn = document.createElement("button");
       authorizeBtn.type = "button";
       authorizeBtn.className = "btn-authorize";
-      authorizeBtn.setAttribute(
-        "aria-label",
-        "Autorizar solicitação de reserva para " +
-          timeDef.time +
-          " (" +
-          timeDef.period +
-          ") no " +
-          lab.name +
-          (entry.subject ? " — " + entry.subject : "")
-      );
       authorizeBtn.appendChild(createStatusSvg("Disponível"));
-
       const authLabel = document.createElement("span");
       authLabel.textContent = "Autorizar";
       authorizeBtn.appendChild(authLabel);
-
       authorizeBtn.addEventListener("click", function () {
         handleAuthorizeSlot(lab, timeDef, entry);
       });
@@ -882,22 +834,10 @@
       const rejectBtn = document.createElement("button");
       rejectBtn.type = "button";
       rejectBtn.className = "btn-reject";
-      rejectBtn.setAttribute(
-        "aria-label",
-        "Recusar solicitação de reserva para " +
-          timeDef.time +
-          " (" +
-          timeDef.period +
-          ") no " +
-          lab.name +
-          (entry.subject ? " — " + entry.subject : "")
-      );
       rejectBtn.appendChild(createCalendarCancelSvg());
-
       const rejectLabel = document.createElement("span");
       rejectLabel.textContent = "Recusar";
       rejectBtn.appendChild(rejectLabel);
-
       rejectBtn.addEventListener("click", function () {
         handleRejectSlot(lab, timeDef, entry);
       });
@@ -909,35 +849,20 @@
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
       cancelBtn.className = "btn-cancel-reserve";
-      cancelBtn.setAttribute(
-        "aria-label",
-        "Cancelar reserva do horário " +
-          timeDef.time +
-          " (" +
-          timeDef.period +
-          ") no " +
-          lab.name +
-          (entry.subject ? " — " + entry.subject : "")
-      );
       cancelBtn.appendChild(createCalendarCancelSvg());
-
       const btnLabel = document.createElement("span");
       btnLabel.textContent = "Cancelar Reserva";
       cancelBtn.appendChild(btnLabel);
-
       cancelBtn.addEventListener("click", function () {
         openCancelModal(lab, timeDef, entry, cancelBtn);
       });
-
       actions.appendChild(cancelBtn);
     }
 
     li.appendChild(actions);
-
     return li;
   }
 
-  // Renderização da grade horária em turnos e cards
   function renderSchedule() {
     const activeLab =
       labsData.find(function (lab) {
@@ -950,12 +875,7 @@
     if (dom.scheduleDate) {
       dom.scheduleDate.textContent = parseIsoDateLocal(selectedDate).toLocaleDateString(
         "pt-BR",
-        {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric"
-        }
+        { weekday: "long", day: "numeric", month: "long", year: "numeric" }
       );
     }
 
@@ -1004,13 +924,9 @@
             professor: ""
           };
 
-        if (entry.status === "Disponível") {
-          availableCount += 1;
-        } else if (entry.status === "Pendente de Autorização") {
-          pendingCount += 1;
-        } else {
-          reservedCount += 1;
-        }
+        if (entry.status === "Disponível") availableCount += 1;
+        else if (entry.status === "Pendente de Autorização") pendingCount += 1;
+        else reservedCount += 1;
 
         if (activeStatusFilter === "todos" || entry.status === activeStatusFilter) {
           grid.appendChild(createSlotCard(timeDef, entry, activeLab));
@@ -1046,21 +962,17 @@
 
   function createAlertSvg() {
     const svg = createSvgElement(15, 15, 2.25);
-
     const circle = document.createElementNS(SVG_NS, "circle");
     circle.setAttribute("cx", "12");
     circle.setAttribute("cy", "12");
     circle.setAttribute("r", "9");
-
     const line = document.createElementNS(SVG_NS, "path");
     line.setAttribute("d", "M12 8v4M12 16h.01");
-
     svg.appendChild(circle);
     svg.appendChild(line);
     return svg;
   }
 
-  // Modal de Registro de Reserva
   function setFieldError(inputEl, errorEl, message) {
     errorEl.innerHTML = "";
     if (message) {
@@ -1096,7 +1008,6 @@
     dom.reserveForm.reset();
     clearModalValidation();
 
-    // Popula seleção múltipla com os outros horários livres do mesmo turno
     if (dom.multiSlotGroup && dom.multiSlotList) {
       dom.multiSlotList.innerHTML = "";
       const shift = SHIFTS.find(function (s) {
@@ -1118,15 +1029,12 @@
         extraSlots.forEach(function (sl) {
           const label = document.createElement("label");
           label.className = "multi-slot-option";
-
           const cb = document.createElement("input");
           cb.type = "checkbox";
           cb.value = sl.id;
           cb.className = "multi-slot-checkbox";
-
           const text = document.createElement("span");
           text.textContent = sl.time + " (" + sl.period + ")";
-
           label.appendChild(cb);
           label.appendChild(text);
           dom.multiSlotList.appendChild(label);
@@ -1142,56 +1050,32 @@
     } else {
       dom.reserveDialog.setAttribute("open", "open");
     }
-
     dom.inputProfessor.focus();
   }
 
   function closeReserveModal(restoreTriggerFocus) {
     if (dom.reserveDialog.open) {
-      if (typeof dom.reserveDialog.close === "function") {
-        dom.reserveDialog.close();
-      } else {
-        dom.reserveDialog.removeAttribute("open");
-      }
+      if (typeof dom.reserveDialog.close === "function") dom.reserveDialog.close();
+      else dom.reserveDialog.removeAttribute("open");
     }
-
     clearModalValidation();
-
-    if (
-      restoreTriggerFocus &&
-      lastFocusedTrigger &&
-      document.body.contains(lastFocusedTrigger)
-    ) {
+    if (restoreTriggerFocus && lastFocusedTrigger && document.body.contains(lastFocusedTrigger)) {
       lastFocusedTrigger.focus();
     }
-
     pendingReservation = null;
-    if (restoreTriggerFocus) {
-      lastFocusedTrigger = null;
-    }
+    if (restoreTriggerFocus) lastFocusedTrigger = null;
   }
 
-  async function tryRegisterReservation(
-    labId,
-    slotId,
-    professorValue,
-    subjectValue,
-    activityValue
-  ) {
+  async function tryRegisterReservation(labId, slotId, professorValue, subjectValue, activityValue) {
     const targetLab = labsData.find(function (lab) {
       return lab.id === labId;
     });
-
-    if (!targetLab) {
-      return { ok: false, reason: "not_found" };
-    }
+    if (!targetLab) return { ok: false, reason: "not_found" };
 
     try {
       const response = await fetch(API_BASE_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           laboratorio_id: targetLab.dbId,
           data_reserva: selectedDate,
@@ -1207,27 +1091,12 @@
       });
 
       if (response.status === 409) {
-        return {
-          ok: false,
-          reason: "conflict",
-          labName: targetLab.name,
-          message: payload.error || ""
-        };
+        return { ok: false, reason: "conflict", labName: targetLab.name, message: payload.error || "" };
       }
-
       if (!response.ok) {
-        return {
-          ok: false,
-          reason: "error",
-          message: payload.error || "Não foi possível registrar a reserva."
-        };
+        return { ok: false, reason: "error", message: payload.error || "Não foi possível registrar a reserva." };
       }
-
-      return {
-        ok: true,
-        labName: targetLab.name,
-        reserva: payload
-      };
+      return { ok: true, labName: targetLab.name, reserva: payload };
     } catch (_err) {
       return {
         ok: false,
@@ -1246,24 +1115,15 @@
     const activityValue = dom.inputActivity ? dom.inputActivity.value.trim() : "";
 
     let firstInvalid = null;
-
     if (!professorValue) {
-      setFieldError(
-        dom.inputProfessor,
-        dom.errorProfessor,
-        "Informe o nome do professor responsável."
-      );
+      setFieldError(dom.inputProfessor, dom.errorProfessor, "Informe o nome do professor responsável.");
       firstInvalid = dom.inputProfessor;
     } else {
       setFieldError(dom.inputProfessor, dom.errorProfessor, "");
     }
 
     if (!subjectValue) {
-      setFieldError(
-        dom.inputSubject,
-        dom.errorSubject,
-        "Informe a matéria ou disciplina da aula."
-      );
+      setFieldError(dom.inputSubject, dom.errorSubject, "Informe a matéria ou disciplina da aula.");
       if (!firstInvalid) firstInvalid = dom.inputSubject;
     } else {
       setFieldError(dom.inputSubject, dom.errorSubject, "");
@@ -1280,9 +1140,7 @@
     const reservedSlotTime = pendingReservation.slotTime;
 
     const extraSlotIds = dom.multiSlotList
-      ? Array.from(
-          dom.multiSlotList.querySelectorAll(".multi-slot-checkbox:checked")
-        ).map(function (cb) {
+      ? Array.from(dom.multiSlotList.querySelectorAll(".multi-slot-checkbox:checked")).map(function (cb) {
           return cb.value;
         })
       : [];
@@ -1301,11 +1159,8 @@
           subjectValue,
           activityValue
         );
-        if (res.ok) {
-          okCount += 1;
-        } else {
-          lastError = res;
-        }
+        if (res.ok) okCount += 1;
+        else lastError = res;
       }
 
       closeReserveModal(false);
@@ -1317,19 +1172,11 @@
       if (lastError && okCount === 0) {
         if (lastError.reason === "conflict") {
           showConflictAlert(
-            "Horário bloqueado pelo servidor (HTTP 409): " +
-              reservedLabName +
-              " (" +
-              reservedSlotTime +
-              ").",
+            "Horário bloqueado pelo servidor (HTTP 409): " + reservedLabName + " (" + reservedSlotTime + ").",
             true
           );
         } else {
-          showAlertBanner(
-            lastError.message || "Não foi possível registrar a reserva.",
-            "",
-            true
-          );
+          showAlertBanner(lastError.message || "Não foi possível registrar a reserva.", "", true);
         }
         return;
       }
@@ -1360,7 +1207,6 @@
     }
   }
 
-  // Modal de Confirmação de Cancelamento
   function openCancelModal(lab, timeDef, entry, triggerBtn) {
     pendingCancellation = {
       reservaId: entry.reservaId,
@@ -1377,56 +1223,32 @@
     dom.cancelSubject.textContent = entry.subject || "Não informada";
     dom.cancelProfessor.textContent = entry.professor || "Não informado";
 
-    if (typeof dom.cancelDialog.showModal === "function") {
-      dom.cancelDialog.showModal();
-    } else {
-      dom.cancelDialog.setAttribute("open", "open");
-    }
-
-    // Foca a ação segura ("Manter Reserva") para prevenir confirmação acidental
+    if (typeof dom.cancelDialog.showModal === "function") dom.cancelDialog.showModal();
+    else dom.cancelDialog.setAttribute("open", "open");
     dom.btnKeepReservation.focus();
   }
 
   function closeCancelModal(restoreTriggerFocus) {
     if (dom.cancelDialog.open) {
-      if (typeof dom.cancelDialog.close === "function") {
-        dom.cancelDialog.close();
-      } else {
-        dom.cancelDialog.removeAttribute("open");
-      }
+      if (typeof dom.cancelDialog.close === "function") dom.cancelDialog.close();
+      else dom.cancelDialog.removeAttribute("open");
     }
-
-    if (
-      restoreTriggerFocus &&
-      lastFocusedCancelTrigger &&
-      document.body.contains(lastFocusedCancelTrigger)
-    ) {
+    if (restoreTriggerFocus && lastFocusedCancelTrigger && document.body.contains(lastFocusedCancelTrigger)) {
       lastFocusedCancelTrigger.focus();
     }
-
     pendingCancellation = null;
-    if (restoreTriggerFocus) {
-      lastFocusedCancelTrigger = null;
-    }
+    if (restoreTriggerFocus) lastFocusedCancelTrigger = null;
   }
 
   function focusUpdatedSlotCard(slotId) {
-    const updatedCard = dom.scheduleShifts.querySelector(
-      '[data-slot-id="' + slotId + '"]'
-    );
-    if (updatedCard) {
-      updatedCard.focus();
-    }
+    const updatedCard = dom.scheduleShifts.querySelector('[data-slot-id="' + slotId + '"]');
+    if (updatedCard) updatedCard.focus();
   }
 
   async function deleteReservationById(reservaId) {
-    const response = await fetch(
-      API_BASE_URL + "/" + encodeURIComponent(reservaId),
-      {
-        method: "DELETE"
-      }
-    );
-
+    const response = await fetch(API_BASE_URL + "/" + encodeURIComponent(reservaId), {
+      method: "DELETE"
+    });
     if (!response.ok) {
       const payload = await response.json().catch(function () {
         return {};
@@ -1437,7 +1259,6 @@
 
   async function handleConfirmCancellation() {
     if (!pendingCancellation || isRequestInFlight) return;
-
     const cancelledReservaId = pendingCancellation.reservaId;
     const cancelledLabName = pendingCancellation.labName;
     const cancelledSlotId = pendingCancellation.slotId;
@@ -1454,56 +1275,39 @@
       hideConflictAlert();
       closeCancelModal(false);
       lastFocusedCancelTrigger = null;
-
       await loadScheduleFromApi();
       renderSchedule();
       focusUpdatedSlotCard(cancelledSlotId);
-
       showToast(
-        "Reserva cancelada: " +
-          cancelledLabName +
-          " (" +
-          cancelledSlotTime +
-          ") agora está disponível.",
+        "Reserva cancelada: " + cancelledLabName + " (" + cancelledSlotTime + ") agora está disponível.",
         "neutral"
       );
     } catch (err) {
       closeCancelModal(true);
-      showAlertBanner(
-        "Não foi possível cancelar a reserva.",
-        err.message || "",
-        true
-      );
+      showAlertBanner("Não foi possível cancelar a reserva.", err.message || "", true);
     } finally {
       isRequestInFlight = false;
     }
   }
 
-  // Validação e Autorização do Coordenador
   async function handleAuthorizeSlot(lab, timeDef, entry) {
     if (!entry || !entry.reservaId || isRequestInFlight) return;
-
     isRequestInFlight = true;
     try {
       const response = await fetch(
         API_BASE_URL + "/" + encodeURIComponent(entry.reservaId) + "/aprovar",
-        {
-          method: "PATCH"
-        }
+        { method: "PATCH" }
       );
-
       if (!response.ok) {
         const payload = await response.json().catch(function () {
           return {};
         });
         throw new Error(payload.error || "Erro ao aprovar solicitação.");
       }
-
       hideConflictAlert();
       await loadScheduleFromApi();
       renderSchedule();
       focusUpdatedSlotCard(timeDef.id);
-
       showToast(
         "Solicitação autorizada: " +
           lab.name +
@@ -1516,11 +1320,7 @@
           ". Estado: Reservado."
       );
     } catch (err) {
-      showAlertBanner(
-        "Não foi possível autorizar a solicitação.",
-        err.message || "",
-        true
-      );
+      showAlertBanner("Não foi possível autorizar a solicitação.", err.message || "", true);
     } finally {
       isRequestInFlight = false;
     }
@@ -1528,7 +1328,6 @@
 
   async function handleRejectSlot(lab, timeDef, entry) {
     if (!entry || !entry.reservaId || isRequestInFlight) return;
-
     isRequestInFlight = true;
     try {
       await deleteReservationById(entry.reservaId);
@@ -1536,67 +1335,49 @@
       await loadScheduleFromApi();
       renderSchedule();
       focusUpdatedSlotCard(timeDef.id);
-
       showToast(
-        "Solicitação recusada: " +
-          lab.name +
-          " (" +
-          timeDef.time +
-          ") retornou para Disponível.",
+        "Solicitação recusada: " + lab.name + " (" + timeDef.time + ") retornou para Disponível.",
         "neutral"
       );
     } catch (err) {
-      showAlertBanner(
-        "Não foi possível recusar a solicitação.",
-        err.message || "",
-        true
-      );
+      showAlertBanner("Não foi possível recusar a solicitação.", err.message || "", true);
     } finally {
       isRequestInFlight = false;
     }
   }
 
-  function applyProfile(profile, shouldAnnounce, shouldRender) {
+  function applyProfile(profile, shouldRender) {
     activeProfile = profile === "coordenador" ? "coordenador" : "professor";
-    dom.btnRoleProfessor.setAttribute(
-      "aria-pressed",
-      String(activeProfile === "professor")
-    );
-    dom.btnRoleCoordinator.setAttribute(
-      "aria-pressed",
-      String(activeProfile === "coordenador")
-    );
     if (dom.btnNewLab) {
       dom.btnNewLab.hidden = activeProfile !== "coordenador";
     }
     writeStorage(STORAGE_KEYS.profile, activeProfile);
 
-    if (shouldRender) {
-      renderSchedule();
-    }
+    if (shouldRender && labsData.length > 0) renderSchedule();
+  }
 
-    if (shouldAnnounce) {
-      announce(
-        activeProfile === "coordenador"
-          ? "Perfil alterado para Coordenador. Botões Autorizar, Recusar e Novo Laboratório habilitados."
-          : "Perfil alterado para Professor."
-      );
+  function showAppForUser(user) {
+    document.body.classList.remove("not-logged");
+    applyProfile(user.perfil, true);
+    if (dom.userBadge) {
+      const cargo = user.perfil === "coordenador" ? "Coordenador" : "Professor";
+      dom.userBadge.textContent = user.nome + " • " + cargo;
     }
   }
 
-  // Controles de Acessibilidade: Fonte (A+ / A-)
+  function showLoginScreen() {
+    document.body.classList.add("not-logged");
+    if (dom.errorAuth) dom.errorAuth.textContent = "";
+    if (dom.authForm) dom.authForm.reset();
+    if (dom.inputAuthEmail) dom.inputAuthEmail.focus();
+  }
+
   function applyFontScale(scale, shouldAnnounce) {
-    currentFontScale = Math.min(
-      FONT_LIMITS.max,
-      Math.max(FONT_LIMITS.min, scale)
-    );
+    currentFontScale = Math.min(FONT_LIMITS.max, Math.max(FONT_LIMITS.min, scale));
     dom.html.style.fontSize = currentFontScale + "%";
     dom.fontScaleIndicator.textContent = currentFontScale + "%";
     writeStorage(STORAGE_KEYS.fontScale, String(currentFontScale));
-
-    if (shouldAnnounce) {
-      announce("Tamanho da fonte ajustado para " + currentFontScale + "%.");
-    }
+    if (shouldAnnounce) announce("Tamanho da fonte ajustado para " + currentFontScale + "%.");
   }
 
   function handleFontIncrease() {
@@ -1615,57 +1396,43 @@
     applyFontScale(currentFontScale - FONT_LIMITS.step, true);
   }
 
-  // Controles de Acessibilidade: Alto Contraste
   function applyHighContrast(enabled, shouldAnnounce) {
     isHighContrast = Boolean(enabled);
     dom.html.classList.toggle("high-contrast", isHighContrast);
     dom.btnHighContrast.setAttribute("aria-pressed", String(isHighContrast));
     writeStorage(STORAGE_KEYS.highContrast, String(isHighContrast));
-
     if (shouldAnnounce) {
       announce(
-        isHighContrast
-          ? "Modo de alto contraste ativado."
-          : "Modo de alto contraste desativado."
+        isHighContrast ? "Modo de alto contraste ativado." : "Modo de alto contraste desativado."
       );
     }
   }
 
-  // Inicialização
   async function init() {
     const savedFont = parseInt(readStorage(STORAGE_KEYS.fontScale), 10);
-    if (!Number.isNaN(savedFont)) {
-      applyFontScale(savedFont, false);
-    } else {
-      applyFontScale(FONT_LIMITS.defaultScale, false);
-    }
+    if (!Number.isNaN(savedFont)) applyFontScale(savedFont, false);
+    else applyFontScale(FONT_LIMITS.defaultScale, false);
 
-    const savedContrast = readStorage(STORAGE_KEYS.highContrast);
-    applyHighContrast(savedContrast === "true", false);
-
-    const savedProfile = readStorage(STORAGE_KEYS.profile);
-    applyProfile(
-      savedProfile === "coordenador" ? "coordenador" : "professor",
-      false,
-      false
-    );
-
-    dom.btnRoleProfessor.addEventListener("click", function () {
-      if (activeProfile !== "professor") {
-        applyProfile("professor", true, true);
-      }
-    });
-    dom.btnRoleCoordinator.addEventListener("click", function () {
-      if (activeProfile !== "coordenador") {
-        applyProfile("coordenador", true, true);
-      }
-    });
+    applyHighContrast(readStorage(STORAGE_KEYS.highContrast) === "true", false);
 
     dom.btnFontIncrease.addEventListener("click", handleFontIncrease);
     dom.btnFontDecrease.addEventListener("click", handleFontDecrease);
     dom.btnHighContrast.addEventListener("click", function () {
       applyHighContrast(!isHighContrast, true);
     });
+
+    if (dom.btnPrintSchedule) {
+      dom.btnPrintSchedule.addEventListener("click", function () {
+        window.print();
+      });
+    }
+
+    if (dom.btnSair) {
+      dom.btnSair.addEventListener("click", function () {
+        writeStorage(STORAGE_KEYS.user, "");
+        showLoginScreen();
+      });
+    }
 
     dom.btnCloseConflictAlert.addEventListener("click", function () {
       hideConflictAlert();
@@ -1684,19 +1451,13 @@
       closeReserveModal(true);
     });
     dom.reserveDialog.addEventListener("click", function (event) {
-      if (event.target === dom.reserveDialog) {
-        closeReserveModal(true);
-      }
+      if (event.target === dom.reserveDialog) closeReserveModal(true);
     });
     dom.inputProfessor.addEventListener("input", function () {
-      if (dom.inputProfessor.value.trim()) {
-        setFieldError(dom.inputProfessor, dom.errorProfessor, "");
-      }
+      if (dom.inputProfessor.value.trim()) setFieldError(dom.inputProfessor, dom.errorProfessor, "");
     });
     dom.inputSubject.addEventListener("input", function () {
-      if (dom.inputSubject.value.trim()) {
-        setFieldError(dom.inputSubject, dom.errorSubject, "");
-      }
+      if (dom.inputSubject.value.trim()) setFieldError(dom.inputSubject, dom.errorSubject, "");
     });
 
     dom.btnConfirmCancellation.addEventListener("click", handleConfirmCancellation);
@@ -1711,16 +1472,12 @@
       closeCancelModal(true);
     });
     dom.cancelDialog.addEventListener("click", function (event) {
-      if (event.target === dom.cancelDialog) {
-        closeCancelModal(true);
-      }
+      if (event.target === dom.cancelDialog) closeCancelModal(true);
     });
 
     // Modal de Novo Laboratório (Coordenador)
     function closeNewLabModal() {
-      if (dom.newLabDialog && dom.newLabDialog.open) {
-        dom.newLabDialog.close();
-      }
+      if (dom.newLabDialog && dom.newLabDialog.open) dom.newLabDialog.close();
       if (dom.newLabForm) dom.newLabForm.reset();
       if (dom.errorLabName) setFieldError(dom.inputLabName, dom.errorLabName, "");
     }
@@ -1737,9 +1494,7 @@
         closeNewLabModal();
       });
       dom.newLabDialog.addEventListener("click", function (event) {
-        if (event.target === dom.newLabDialog) {
-          closeNewLabModal();
-        }
+        if (event.target === dom.newLabDialog) closeNewLabModal();
       });
 
       dom.newLabForm.addEventListener("submit", async function (event) {
@@ -1762,18 +1517,12 @@
             return {};
           });
           if (!response.ok) {
-            setFieldError(
-              dom.inputLabName,
-              dom.errorLabName,
-              payload.error || "Erro ao salvar laboratório."
-            );
+            setFieldError(dom.inputLabName, dom.errorLabName, payload.error || "Erro ao salvar laboratório.");
             return;
           }
           closeNewLabModal();
           await loadScheduleFromApi();
-          if (payload.codigo) {
-            activeLabId = payload.codigo;
-          }
+          if (payload.codigo) activeLabId = payload.codigo;
           renderLabTabs();
           renderSchedule();
           showToast('Laboratório "' + nome + '" adicionado com sucesso!');
@@ -1783,16 +1532,75 @@
       });
     }
 
+    // Autenticação: Tela de Login e Cadastro
+    let authMode = "login";
+
+    function setAuthMode(mode) {
+      authMode = mode === "register" ? "register" : "login";
+      const isRegister = authMode === "register";
+      if (dom.tabAuthLogin) dom.tabAuthLogin.setAttribute("aria-selected", String(!isRegister));
+      if (dom.tabAuthRegister) dom.tabAuthRegister.setAttribute("aria-selected", String(isRegister));
+      if (dom.authFieldNome) dom.authFieldNome.hidden = !isRegister;
+      if (dom.authFieldPerfil) dom.authFieldPerfil.hidden = !isRegister;
+      if (dom.btnSubmitAuth) dom.btnSubmitAuth.textContent = isRegister ? "Cadastrar" : "Entrar";
+      if (dom.errorAuth) dom.errorAuth.textContent = "";
+    }
+
+    if (dom.tabAuthLogin) dom.tabAuthLogin.addEventListener("click", function () { setAuthMode("login"); });
+    if (dom.tabAuthRegister) dom.tabAuthRegister.addEventListener("click", function () { setAuthMode("register"); });
+
+    if (dom.authForm) {
+      dom.authForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const email = dom.inputAuthEmail.value.trim();
+        const senha = dom.inputAuthSenha.value;
+        const nome = dom.inputAuthNome ? dom.inputAuthNome.value.trim() : "";
+        const perfil = dom.inputAuthPerfil ? dom.inputAuthPerfil.value : "professor";
+
+        if (!email || !senha || (authMode === "register" && !nome)) {
+          dom.errorAuth.textContent = "Preencha todos os campos obrigatórios.";
+          return;
+        }
+
+        const endpoint = authMode === "register" ? "/cadastro" : "/login";
+        const body = authMode === "register"
+          ? { nome: nome, email: email, senha: senha, perfil: perfil }
+          : { email: email, senha: senha };
+
+        try {
+          const response = await fetch(AUTH_API_URL + endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+          const payload = await response.json().catch(function () { return {}; });
+
+          if (!response.ok) {
+            dom.errorAuth.textContent = payload.error || "Não foi possível autenticar.";
+            return;
+          }
+
+          writeStorage(STORAGE_KEYS.user, JSON.stringify(payload));
+          showAppForUser(payload);
+          showToast(
+            (authMode === "register" ? "Conta criada! " : "Bem-vindo(a), ") +
+            payload.nome +
+            " (" + (payload.perfil === "coordenador" ? "Coordenador" : "Professor") + ")."
+          );
+        } catch (_err) {
+          dom.errorAuth.textContent = "Erro de conexão com o servidor.";
+        }
+      });
+    }
+
     dom.statusFilterButtons.forEach(function (btn) {
       btn.addEventListener("click", function () {
         const selected = btn.dataset.statusFilter;
         if (activeStatusFilter === selected) return;
         activeStatusFilter = selected;
-
         dom.statusFilterButtons.forEach(function (b) {
           b.setAttribute("aria-pressed", String(b.dataset.statusFilter === activeStatusFilter));
         });
-
         renderSchedule();
         announce("Filtro aplicado: " + btn.textContent.trim() + ".");
       });
@@ -1800,9 +1608,7 @@
 
     if (dom.inputDateAgenda) {
       dom.inputDateAgenda.addEventListener("change", function () {
-        if (dom.inputDateAgenda.value) {
-          selectDate(dom.inputDateAgenda.value);
-        }
+        if (dom.inputDateAgenda.value) selectDate(dom.inputDateAgenda.value);
       });
     }
 
@@ -1810,6 +1616,19 @@
     await loadScheduleFromApi();
     renderLabTabs();
     renderSchedule();
+
+    // Verifica se já existe usuário salvo
+    let loggedUser = null;
+    try {
+      const savedUserRaw = readStorage(STORAGE_KEYS.user);
+      if (savedUserRaw) loggedUser = JSON.parse(savedUserRaw);
+    } catch (_err) {}
+
+    if (loggedUser && loggedUser.perfil) {
+      showAppForUser(loggedUser);
+    } else {
+      showLoginScreen();
+    }
   }
 
   init();
