@@ -310,6 +310,20 @@
           </button>
           <button
             type="button"
+            id="btn-editar-lab"
+            class="btn-edit-lab"
+            hidden
+            aria-label="Editar laboratório selecionado"
+            data-i18n-aria-label="btnEditLabAria"
+          >
+            <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span data-i18n="btnEditLab">Editar</span>
+          </button>
+          <button
+            type="button"
             id="btn-excluir-lab"
             class="btn-delete-lab"
             hidden
@@ -321,6 +335,22 @@
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
             </svg>
             <span data-i18n="btnDeleteLab">Excluir Laboratório</span>
+          </button>
+          <button
+            type="button"
+            id="btn-usuarios"
+            class="btn-users-admin"
+            hidden
+            aria-label="Gerenciar usuários do sistema"
+            data-i18n-aria-label="btnUsersAria"
+          >
+            <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span data-i18n="btnUsers">Usuários</span>
           </button>
         </div>
       </section>
@@ -359,7 +389,7 @@
               <span data-i18n="filterAll">Todos</span> <span class="filter-count" id="count-todos">0</span>
             </button>
             <button type="button" class="filter-pill" data-status-filter="Disponível" aria-pressed="false">
-              <span data-i18n="filterAvailable">Disponíveis</span> <span class="filter-count" id="count-avail">0</span>
+              <span data-i18n="filterAvailable">Livres</span> <span class="filter-count" id="count-avail">0</span>
             </button>
             <button type="button" class="filter-pill" data-status-filter="Pendente de Autorização" aria-pressed="false">
               <span data-i18n="filterPending">Pendentes</span> <span class="filter-count" id="count-pend">0</span>
@@ -563,19 +593,41 @@
           <p id="erro-disciplina" class="field-error" role="alert"></p>
         </div>
 
+        <div id="edit-slot-group" class="form-group" hidden>
+          <label for="input-edit-slot" class="form-label" data-i18n="editSlotLabel">
+            Horário da Reserva
+          </label>
+          <select id="input-edit-slot" class="form-input"></select>
+        </div>
+
         <div class="form-group">
           <label for="input-atividade" class="form-label">
-            <span data-i18n="reserveFieldActivity">Atividade da Aula</span> <span class="form-optional" data-i18n="optionalTag">(opcional)</span>
+            <span data-i18n="reserveFieldActivity">Descrição da atividade</span> <span class="form-optional" data-i18n="optionalTag">(opcional)</span>
           </label>
           <input
             type="text"
             id="input-atividade"
             name="activity"
             class="form-input"
-            placeholder="Ex.: Aula prática de consultas SQL"
+            placeholder="Ex.: Aula prática, Prova"
             data-i18n-placeholder="reservePlaceholderActivity"
           >
         </div>
+
+        <fieldset id="date-range-group" class="multi-slot-group" hidden>
+          <legend class="multi-slot-group__title" data-i18n="reserveDateRangeTitle">Repetir em vários dias (opcional):</legend>
+          <div class="date-range-grid">
+            <div class="form-group date-range-grid__field">
+              <label for="input-data-inicio" class="form-label" data-i18n="reserveStartDate">Data inicial</label>
+              <input type="date" id="input-data-inicio" class="form-input">
+            </div>
+            <div class="form-group date-range-grid__field">
+              <label for="input-data-fim" class="form-label" data-i18n="reserveEndDate">Data final</label>
+              <input type="date" id="input-data-fim" class="form-input">
+            </div>
+          </div>
+          <p class="date-range-hint" data-i18n="reserveDateRangeHint">Para apenas 1 dia, mantenha a data final igual à inicial.</p>
+        </fieldset>
 
         <fieldset id="multi-slot-group" class="multi-slot-group" hidden>
           <legend class="multi-slot-group__title" data-i18n="reserveMultiSlotTitle">Também reservar neste turno (opcional):</legend>
@@ -754,6 +806,117 @@
           </button>
         </div>
       </form>
+    </div>
+  </dialog>
+
+  <!-- Modal Acessível de Edição de Laboratório (Coordenador) -->
+  <dialog
+    id="modal-editar-lab"
+    class="reserve-dialog"
+    aria-labelledby="titulo-modal-editar-lab"
+    aria-describedby="desc-modal-editar-lab"
+  >
+    <div class="reserve-dialog__header">
+      <div>
+        <h2 id="titulo-modal-editar-lab" class="reserve-dialog__title" data-i18n="editLabTitle">Editar Laboratório</h2>
+        <p id="desc-modal-editar-lab" class="reserve-dialog__subtitle" data-i18n="editLabDesc">
+          Atualize o nome ou as informações do laboratório selecionado.
+        </p>
+      </div>
+      <button
+        type="button"
+        id="btn-fechar-editar-lab"
+        class="btn-dialog-close"
+        aria-label="Fechar janela de edição de laboratório"
+        data-i18n-aria-label="editLabCloseAria"
+      >
+        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="reserve-dialog__body">
+      <form id="form-editar-lab" novalidate>
+        <div class="form-group">
+          <label for="input-editar-nome-lab" class="form-label">
+            <span data-i18n="newLabFieldName">Nome do Laboratório</span> <span class="form-required" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="text"
+            id="input-editar-nome-lab"
+            class="form-input"
+            required
+            aria-required="true"
+            aria-invalid="false"
+            aria-describedby="erro-editar-nome-lab"
+            placeholder="Ex.: Laboratório 05 - Redes"
+            data-i18n-placeholder="newLabPlaceholderName"
+          >
+          <p id="erro-editar-nome-lab" class="field-error" role="alert"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="input-editar-campus-lab" class="form-label" data-i18n="editLabCampusLabel">
+            Campus / Localização
+          </label>
+          <input
+            type="text"
+            id="input-editar-campus-lab"
+            class="form-input"
+            placeholder="Ex.: IFPI — Campus Angical"
+            data-i18n-placeholder="editLabCampusPlaceholder"
+          >
+        </div>
+
+        <div class="reserve-dialog__actions">
+          <button type="button" id="btn-cancelar-editar-lab" class="btn-secondary" data-i18n="btnCancel">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-salvar-editar-lab" class="btn-primary" data-i18n="btnSaveChanges">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal Administrativo de Usuários (Exclusivo Coordenador) -->
+  <dialog
+    id="modal-usuarios"
+    class="reserve-dialog reserve-dialog--wide"
+    aria-labelledby="titulo-modal-usuarios"
+    aria-describedby="desc-modal-usuarios"
+  >
+    <div class="reserve-dialog__header">
+      <div>
+        <h2 id="titulo-modal-usuarios" class="reserve-dialog__title" data-i18n="usersModalTitle">Gerenciar Usuários</h2>
+        <p id="desc-modal-usuarios" class="reserve-dialog__subtitle" data-i18n="usersModalDesc">
+          Promova professores a coordenadores ou rebaixe permissões de acesso.
+        </p>
+      </div>
+      <button
+        type="button"
+        id="btn-fechar-usuarios"
+        class="btn-dialog-close"
+        aria-label="Fechar janela de usuários"
+        data-i18n-aria-label="usersModalCloseAria"
+      >
+        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="reserve-dialog__body">
+      <div id="users-feedback" class="users-feedback" role="status" aria-live="polite" hidden></div>
+      <div id="users-list-container" class="users-list"></div>
+
+      <div class="reserve-dialog__actions">
+        <button type="button" id="btn-fechar-usuarios-footer" class="btn-secondary" data-i18n="btnClose">
+          Fechar
+        </button>
+      </div>
     </div>
   </dialog>
 

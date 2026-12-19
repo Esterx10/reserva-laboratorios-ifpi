@@ -4,6 +4,7 @@
   const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reservas";
   const LABS_API_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/laboratorios";
   const AUTH_API_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/auth";
+  const USERS_API_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/usuarios";
 
   const STORAGE_KEYS = {
     profile: "lab_active_profile_v1",
@@ -104,14 +105,19 @@
       labTablistAria: "Laboratórios disponíveis",
       btnNewLab: "+ Novo Laboratório",
       btnNewLabAria: "Adicionar novo laboratório",
+      btnEditLab: "Editar",
+      btnEditLabAria: "Editar laboratório selecionado",
+      editLabBtnAria: "Editar {name}",
       btnDeleteLab: "Excluir Laboratório",
       btnDeleteLabAria: "Excluir laboratório selecionado",
       deleteLabBtnAria: "Excluir {name}",
+      btnUsers: "Usuários",
+      btnUsersAria: "Gerenciar usuários do sistema",
       btnPrintAria: "Imprimir agenda do dia ou salvar em PDF",
       btnPrintLabel: "Imprimir Agenda",
       statusFiltersAria: "Filtrar horários por status",
       filterAll: "Todos",
-      filterAvailable: "Disponíveis",
+      filterAvailable: "Livres",
       filterPending: "Pendentes",
       filterReserved: "Reservados",
       weekNavAria: "Selecionar dia da semana",
@@ -141,12 +147,41 @@
       reservePlaceholderProfessor: "Ex.: Prof. João Silva",
       reserveFieldSubject: "Matéria / Disciplina",
       reservePlaceholderSubject: "Ex.: Programação Web",
-      reserveFieldActivity: "Atividade da Aula",
+      reserveFieldActivity: "Descrição da atividade",
       optionalTag: "(opcional)",
-      reservePlaceholderActivity: "Ex.: Aula prática de consultas SQL",
+      reservePlaceholderActivity: "Ex.: Aula prática, Prova",
+      editSlotLabel: "Horário da Reserva",
+      reserveDateRangeTitle: "Repetir em vários dias (opcional):",
+      reserveStartDate: "Data inicial",
+      reserveEndDate: "Data final",
+      reserveDateRangeHint: "Para apenas 1 dia, mantenha a data final igual à inicial.",
       reserveMultiSlotTitle: "Também reservar neste turno (opcional):",
       btnCancel: "Cancelar",
       btnConfirmReservation: "Confirmar Reserva",
+      editReserveModalTitle: "Editar Reserva de Horário",
+      editReserveModalDesc: "Atualize a disciplina, o horário ou a descrição da atividade.",
+      btnSaveChanges: "Salvar Alterações",
+      btnEditReserve: "Editar",
+      editLabTitle: "Editar Laboratório",
+      editLabDesc: "Atualize o nome ou as informações do laboratório selecionado.",
+      editLabCloseAria: "Fechar janela de edição de laboratório",
+      editLabCampusLabel: "Campus / Localização",
+      editLabCampusPlaceholder: "Ex.: IFPI — Campus Angical",
+      toastLabUpdated: "Laboratório \"{name}\" atualizado com sucesso!",
+      errEditLab: "Erro ao atualizar laboratório.",
+      usersModalTitle: "Gerenciar Usuários",
+      usersModalDesc: "Promova professores a coordenadores ou rebaixe permissões de acesso.",
+      usersModalCloseAria: "Fechar janela de usuários",
+      btnClose: "Fechar",
+      usersLoading: "Carregando lista de usuários...",
+      usersEmpty: "Nenhum usuário cadastrado.",
+      usersLoadError: "Não foi possível carregar os usuários.",
+      usersRoleUpdateError: "Não foi possível alterar o perfil do usuário.",
+      usersSelfBadge: "Sua conta",
+      usersCreatedAt: "Cadastro em {date}",
+      usersPromoteBtn: "Promover a Coordenador",
+      usersDemoteBtn: "Rebaixar para Professor",
+      usersRoleUpdatedToast: "Perfil de {name} alterado para {role}.",
       deleteLabTitle: "Excluir Laboratório",
       deleteLabDesc: "Tem certeza de que deseja excluir este laboratório? Todas as reservas vinculadas também serão removidas.",
       deleteLabCloseAria: "Fechar janela de exclusão de laboratório",
@@ -239,7 +274,10 @@
       profilePhotoUpdated: "Foto de perfil atualizada.",
       profilePhotoError: "Não foi possível carregar a imagem selecionada.",
       profilePhotoRemoved: "Foto de perfil removida.",
-      profileUpdateError: "Não foi possível salvar as alterações do perfil."
+      profileUpdateError: "Não foi possível salvar as alterações do perfil.",
+      errDateRangeOrder: "A data final deve ser igual ou posterior à data inicial.",
+      errEditReserve: "Não foi possível atualizar a reserva.",
+      toastEditReserveSuccess: "Reserva atualizada com sucesso: {lab} ({time})."
     },
     en: {
       pageTitle: "IFPI — Campus Angical | Laboratory Schedule Reservation System",
@@ -286,9 +324,14 @@
       labTablistAria: "Available laboratories",
       btnNewLab: "+ New Laboratory",
       btnNewLabAria: "Add new laboratory",
+      btnEditLab: "Edit",
+      btnEditLabAria: "Edit selected laboratory",
+      editLabBtnAria: "Edit {name}",
       btnDeleteLab: "Delete Laboratory",
       btnDeleteLabAria: "Delete selected laboratory",
       deleteLabBtnAria: "Delete {name}",
+      btnUsers: "Users",
+      btnUsersAria: "Manage system users",
       btnPrintAria: "Print daily schedule or save as PDF",
       btnPrintLabel: "Print Schedule",
       statusFiltersAria: "Filter slots by status",
@@ -323,12 +366,41 @@
       reservePlaceholderProfessor: "e.g., Prof. João Silva",
       reserveFieldSubject: "Course / Subject",
       reservePlaceholderSubject: "e.g., Web Programming",
-      reserveFieldActivity: "Class Activity",
+      reserveFieldActivity: "Activity Description",
       optionalTag: "(optional)",
-      reservePlaceholderActivity: "e.g., Practical SQL queries class",
+      reservePlaceholderActivity: "e.g., Practical class, Exam",
+      editSlotLabel: "Reservation Time Slot",
+      reserveDateRangeTitle: "Repeat across multiple days (optional):",
+      reserveStartDate: "Start date",
+      reserveEndDate: "End date",
+      reserveDateRangeHint: "For a single day, keep the end date equal to the start date.",
       reserveMultiSlotTitle: "Also reserve in this shift (optional):",
       btnCancel: "Cancel",
       btnConfirmReservation: "Confirm Reservation",
+      editReserveModalTitle: "Edit Time Slot Reservation",
+      editReserveModalDesc: "Update the course, time slot, or activity description.",
+      btnSaveChanges: "Save Changes",
+      btnEditReserve: "Edit",
+      editLabTitle: "Edit Laboratory",
+      editLabDesc: "Update the name or details of the selected laboratory.",
+      editLabCloseAria: "Close edit laboratory dialog",
+      editLabCampusLabel: "Campus / Location",
+      editLabCampusPlaceholder: "e.g., IFPI — Campus Angical",
+      toastLabUpdated: "Laboratory \"{name}\" updated successfully!",
+      errEditLab: "Error updating laboratory.",
+      usersModalTitle: "Manage Users",
+      usersModalDesc: "Promote professors to coordinators or demote access permissions.",
+      usersModalCloseAria: "Close users dialog",
+      btnClose: "Close",
+      usersLoading: "Loading users list...",
+      usersEmpty: "No users registered.",
+      usersLoadError: "Could not load users.",
+      usersRoleUpdateError: "Could not update user role.",
+      usersSelfBadge: "Your account",
+      usersCreatedAt: "Joined on {date}",
+      usersPromoteBtn: "Promote to Coordinator",
+      usersDemoteBtn: "Demote to Professor",
+      usersRoleUpdatedToast: "{name}'s role changed to {role}.",
       deleteLabTitle: "Delete Laboratory",
       deleteLabDesc: "Are you sure you want to delete this laboratory? All linked reservations will also be removed.",
       deleteLabCloseAria: "Close delete laboratory dialog",
@@ -421,7 +493,10 @@
       profilePhotoUpdated: "Profile photo updated.",
       profilePhotoError: "Could not load the selected image.",
       profilePhotoRemoved: "Profile photo removed.",
-      profileUpdateError: "Could not save profile changes."
+      profileUpdateError: "Could not save profile changes.",
+      errDateRangeOrder: "End date must be equal to or after start date.",
+      errEditReserve: "Could not update the reservation.",
+      toastEditReserveSuccess: "Reservation updated successfully: {lab} ({time})."
     }
   };
 
@@ -468,6 +543,7 @@
   let lastFocusedCancelTrigger = null;
   let toastTimerId = null;
   let isRequestInFlight = false;
+  let cachedUsers = [];
 
   // Referências DOM
   const dom = {
@@ -475,7 +551,21 @@
     tablist: document.getElementById("lab-tablist"),
     labAdminActions: document.getElementById("lab-admin-actions"),
     btnNewLab: document.getElementById("btn-novo-lab"),
+    btnEditLab: document.getElementById("btn-editar-lab"),
     btnDeleteLab: document.getElementById("btn-excluir-lab"),
+    btnUsers: document.getElementById("btn-usuarios"),
+    editLabDialog: document.getElementById("modal-editar-lab"),
+    editLabForm: document.getElementById("form-editar-lab"),
+    inputEditLabName: document.getElementById("input-editar-nome-lab"),
+    inputEditLabCampus: document.getElementById("input-editar-campus-lab"),
+    errorEditLabName: document.getElementById("erro-editar-nome-lab"),
+    btnCloseEditLab: document.getElementById("btn-fechar-editar-lab"),
+    btnCancelEditLab: document.getElementById("btn-cancelar-editar-lab"),
+    usersDialog: document.getElementById("modal-usuarios"),
+    usersListContainer: document.getElementById("users-list-container"),
+    usersFeedback: document.getElementById("users-feedback"),
+    btnCloseUsers: document.getElementById("btn-fechar-usuarios"),
+    btnCloseUsersFooter: document.getElementById("btn-fechar-usuarios-footer"),
     newLabDialog: document.getElementById("modal-novo-lab"),
     newLabForm: document.getElementById("form-novo-lab"),
     inputLabName: document.getElementById("input-nome-lab"),
@@ -509,18 +599,26 @@
     liveFeedback: document.getElementById("live-feedback"),
     toastRegion: document.getElementById("toast-region"),
     reserveDialog: document.getElementById("modal-reserva"),
+    reserveModalTitle: document.getElementById("modal-reserva-titulo"),
+    reserveModalDesc: document.getElementById("modal-reserva-desc"),
     modalLabName: document.getElementById("modal-lab-nome"),
     modalSlotTime: document.getElementById("modal-slot-horario"),
     reserveForm: document.getElementById("form-reserva"),
     inputProfessor: document.getElementById("input-professor"),
     inputSubject: document.getElementById("input-disciplina"),
+    editSlotGroup: document.getElementById("edit-slot-group"),
+    inputEditSlot: document.getElementById("input-edit-slot"),
     inputActivity: document.getElementById("input-atividade"),
+    dateRangeGroup: document.getElementById("date-range-group"),
+    inputStartDate: document.getElementById("input-data-inicio"),
+    inputEndDate: document.getElementById("input-data-fim"),
     multiSlotGroup: document.getElementById("multi-slot-group"),
     multiSlotList: document.getElementById("multi-slot-list"),
     errorProfessor: document.getElementById("erro-professor"),
     errorSubject: document.getElementById("erro-disciplina"),
     btnCloseModal: document.getElementById("btn-fechar-modal"),
     btnCancelModal: document.getElementById("btn-cancelar-reserva"),
+    btnSubmitReserve: document.getElementById("btn-confirmar-reserva"),
     cancelDialog: document.getElementById("modal-cancelamento"),
     cancelLabName: document.getElementById("cancel-lab-nome"),
     cancelSlotTime: document.getElementById("cancel-slot-horario"),
@@ -724,7 +822,8 @@
           return {
             dbId: lab.id,
             id: lab.codigo || "lab-" + lab.id,
-            name: lab.nome
+            name: lab.nome,
+            campus: lab.campus || ""
           };
         })
       : [];
@@ -747,7 +846,7 @@
             slotId: slotDef.id,
             status: match.status,
             subject: match.disciplina || "",
-            activity: match.atividade || "",
+            activity: match.descricao_atividade || match.atividade || "",
             professor: match.professor || ""
           };
         }
@@ -766,6 +865,7 @@
         dbId: labMeta.dbId,
         id: labMeta.id,
         name: labMeta.name,
+        campus: labMeta.campus,
         slots: slots
       };
     });
@@ -1141,6 +1241,12 @@
     if (includeContentType) {
       headers["Content-Type"] = "application/json";
     }
+    if (currentUser && currentUser.id) {
+      headers["x-user-id"] = String(currentUser.id);
+    }
+    if (currentUser && currentUser.email) {
+      headers["x-user-email"] = currentUser.email;
+    }
     if (currentUser && currentUser.perfil) {
       headers["x-user-perfil"] = currentUser.perfil;
     } else {
@@ -1150,6 +1256,17 @@
       headers["x-user-nome"] = encodeURIComponent(currentUser.nome);
     }
     return headers;
+  }
+
+  function createEditSvg() {
+    const svg = createSvgElement(15, 15, 2);
+    const base = document.createElementNS(SVG_NS, "path");
+    base.setAttribute("d", "M12 20h9");
+    const pen = document.createElementNS(SVG_NS, "path");
+    pen.setAttribute("d", "M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z");
+    svg.appendChild(base);
+    svg.appendChild(pen);
+    return svg;
   }
 
   function getStatusMeta(status) {
@@ -1319,11 +1436,37 @@
         handleRejectSlot(lab, timeDef, entry);
       });
 
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "btn-edit-reserve btn-edit-reserve--full";
+      editBtn.appendChild(createEditSvg());
+      const editLabel = document.createElement("span");
+      editLabel.textContent = t("btnEditReserve");
+      editBtn.appendChild(editLabel);
+      editBtn.addEventListener("click", function () {
+        openReserveModal(lab, timeDef, editBtn, entry);
+      });
+
       coordGroup.appendChild(authorizeBtn);
       coordGroup.appendChild(rejectBtn);
+      coordGroup.appendChild(editBtn);
       actions.appendChild(coordGroup);
       hasActionButtons = true;
     } else if (activeProfile === "coordenador" || isOwnReservation(entry)) {
+      const row = document.createElement("div");
+      row.className = "slot-actions-row";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "btn-edit-reserve";
+      editBtn.appendChild(createEditSvg());
+      const editLabel = document.createElement("span");
+      editLabel.textContent = t("btnEditReserve");
+      editBtn.appendChild(editLabel);
+      editBtn.addEventListener("click", function () {
+        openReserveModal(lab, timeDef, editBtn, entry);
+      });
+
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
       cancelBtn.className = "btn-cancel-reserve";
@@ -1334,7 +1477,10 @@
       cancelBtn.addEventListener("click", function () {
         openCancelModal(lab, timeDef, entry, cancelBtn);
       });
-      actions.appendChild(cancelBtn);
+
+      row.appendChild(editBtn);
+      row.appendChild(cancelBtn);
+      actions.appendChild(row);
       hasActionButtons = true;
     }
 
@@ -1360,6 +1506,10 @@
     if (!activeLab) {
       dom.schedulePanel.removeAttribute("aria-labelledby");
       dom.scheduleTitle.textContent = t("emptyLabsTitle");
+      if (dom.btnEditLab) {
+        dom.btnEditLab.hidden = true;
+        dom.btnEditLab.disabled = true;
+      }
       if (dom.btnDeleteLab) {
         dom.btnDeleteLab.hidden = true;
         dom.btnDeleteLab.disabled = true;
@@ -1414,6 +1564,11 @@
 
     dom.schedulePanel.setAttribute("aria-labelledby", "tab-" + activeLab.id);
     dom.scheduleTitle.textContent = t("scheduleTitlePattern", { name: activeLab.name });
+    if (dom.btnEditLab) {
+      dom.btnEditLab.hidden = activeProfile !== "coordenador";
+      dom.btnEditLab.setAttribute("aria-label", t("editLabBtnAria", { name: activeLab.name }));
+      dom.btnEditLab.disabled = !activeLab.dbId || labsData.length === 0;
+    }
     if (dom.btnDeleteLab) {
       dom.btnDeleteLab.hidden = activeProfile !== "coordenador";
       dom.btnDeleteLab.setAttribute("aria-label", t("deleteLabBtnAria", { name: activeLab.name }));
@@ -1539,9 +1694,44 @@
     setFieldError(dom.inputSubject, dom.errorSubject, "");
   }
 
-  function openReserveModal(lab, timeDef, triggerBtn) {
+  function populateEditSlotOptions(selectedSlotId) {
+    if (!dom.inputEditSlot) return;
+    dom.inputEditSlot.innerHTML = "";
+    getAllSlotDefinitions().forEach(function (sl) {
+      const opt = document.createElement("option");
+      opt.value = sl.id;
+      opt.textContent = sl.time + " (" + getSlotPeriodText(sl) + ")";
+      if (sl.id === selectedSlotId) {
+        opt.selected = true;
+      }
+      dom.inputEditSlot.appendChild(opt);
+    });
+  }
+
+  function formatConflictDetails(conflicts) {
+    if (!Array.isArray(conflicts) || conflicts.length === 0) return "";
+    const allSlots = getAllSlotDefinitions();
+    return conflicts
+      .slice(0, 6)
+      .map(function (c) {
+        const def = allSlots.find(function (s) {
+          return s.id === c.horario_slot;
+        });
+        const timeText = def ? def.time : c.horario_slot;
+        const dateFormatted = c.data_reserva
+          ? parseIsoDateLocal(c.data_reserva).toLocaleDateString(getDateLocale())
+          : "";
+        return (dateFormatted ? dateFormatted + " — " : "") + timeText;
+      })
+      .join(" | ");
+  }
+
+  function openReserveModal(lab, timeDef, triggerBtn, existingEntry) {
+    const isEditMode = Boolean(existingEntry && existingEntry.reservaId);
     const periodLabel = getSlotPeriodText(timeDef);
     pendingReservation = {
+      mode: isEditMode ? "edit" : "create",
+      reservaId: isEditMode ? existingEntry.reservaId : null,
       labId: lab.id,
       labName: lab.name,
       slotId: timeDef.id,
@@ -1553,45 +1743,72 @@
     dom.modalLabName.textContent = lab.name;
     dom.modalSlotTime.textContent = timeDef.time + " (" + periodLabel + ")";
     dom.reserveForm.reset();
-    if (currentUser && currentUser.nome && activeProfile === "professor") {
-      dom.inputProfessor.value = currentUser.nome;
-    }
     clearModalValidation();
 
-    if (dom.multiSlotGroup && dom.multiSlotList) {
-      dom.multiSlotList.innerHTML = "";
-      const shift = SHIFTS.find(function (s) {
-        return s.slots.some(function (sl) {
-          return sl.id === timeDef.id;
-        });
-      });
-      const extraSlots = shift
-        ? shift.slots.filter(function (sl) {
-            if (sl.id === timeDef.id) return false;
-            const found = lab.slots.find(function (item) {
-              return item.slotId === sl.id;
-            });
-            return found && found.status === "Disponível";
-          })
-        : [];
+    if (dom.reserveModalTitle) {
+      dom.reserveModalTitle.textContent = t(isEditMode ? "editReserveModalTitle" : "reserveModalTitle");
+    }
+    if (dom.reserveModalDesc) {
+      dom.reserveModalDesc.textContent = t(isEditMode ? "editReserveModalDesc" : "reserveModalDesc");
+    }
+    if (dom.btnSubmitReserve) {
+      dom.btnSubmitReserve.textContent = t(isEditMode ? "btnSaveChanges" : "btnConfirmReservation");
+    }
 
-      if (extraSlots.length > 0) {
-        extraSlots.forEach(function (sl) {
-          const label = document.createElement("label");
-          label.className = "multi-slot-option";
-          const cb = document.createElement("input");
-          cb.type = "checkbox";
-          cb.value = sl.id;
-          cb.className = "multi-slot-checkbox";
-          const text = document.createElement("span");
-          text.textContent = sl.time + " (" + getSlotPeriodText(sl) + ")";
-          label.appendChild(cb);
-          label.appendChild(text);
-          dom.multiSlotList.appendChild(label);
+    if (isEditMode) {
+      dom.inputProfessor.value = existingEntry.professor || "";
+      dom.inputProfessor.readOnly = activeProfile !== "coordenador";
+      dom.inputSubject.value = existingEntry.subject || "";
+      if (dom.inputActivity) dom.inputActivity.value = existingEntry.activity || "";
+      if (dom.editSlotGroup) {
+        dom.editSlotGroup.hidden = false;
+        populateEditSlotOptions(timeDef.id);
+      }
+      if (dom.dateRangeGroup) dom.dateRangeGroup.hidden = true;
+      if (dom.multiSlotGroup) dom.multiSlotGroup.hidden = true;
+    } else {
+      dom.inputProfessor.readOnly = false;
+      if (currentUser && currentUser.nome && activeProfile === "professor") {
+        dom.inputProfessor.value = currentUser.nome;
+      }
+      if (dom.editSlotGroup) dom.editSlotGroup.hidden = true;
+      if (dom.dateRangeGroup) {
+        dom.dateRangeGroup.hidden = false;
+        if (dom.inputStartDate) dom.inputStartDate.value = selectedDate;
+        if (dom.inputEndDate) dom.inputEndDate.value = selectedDate;
+      }
+
+      if (dom.multiSlotGroup && dom.multiSlotList) {
+        dom.multiSlotList.innerHTML = "";
+        const shift = SHIFTS.find(function (s) {
+          return s.slots.some(function (sl) {
+            return sl.id === timeDef.id;
+          });
         });
-        dom.multiSlotGroup.hidden = false;
-      } else {
-        dom.multiSlotGroup.hidden = true;
+        const extraSlots = shift
+          ? shift.slots.filter(function (sl) {
+              return sl.id !== timeDef.id;
+            })
+          : [];
+
+        if (extraSlots.length > 0) {
+          extraSlots.forEach(function (sl) {
+            const label = document.createElement("label");
+            label.className = "multi-slot-option";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = sl.id;
+            cb.className = "multi-slot-checkbox";
+            const text = document.createElement("span");
+            text.textContent = sl.time + " (" + getSlotPeriodText(sl) + ")";
+            label.appendChild(cb);
+            label.appendChild(text);
+            dom.multiSlotList.appendChild(label);
+          });
+          dom.multiSlotGroup.hidden = false;
+        } else {
+          dom.multiSlotGroup.hidden = true;
+        }
       }
     }
 
@@ -1600,7 +1817,11 @@
     } else {
       dom.reserveDialog.setAttribute("open", "open");
     }
-    dom.inputProfessor.focus();
+    if (isEditMode) {
+      dom.inputSubject.focus();
+    } else {
+      dom.inputProfessor.focus();
+    }
   }
 
   function closeReserveModal(restoreTriggerFocus) {
@@ -1608,6 +1829,7 @@
       if (typeof dom.reserveDialog.close === "function") dom.reserveDialog.close();
       else dom.reserveDialog.removeAttribute("open");
     }
+    if (dom.inputProfessor) dom.inputProfessor.readOnly = false;
     clearModalValidation();
     if (restoreTriggerFocus && lastFocusedTrigger && document.body.contains(lastFocusedTrigger)) {
       lastFocusedTrigger.focus();
@@ -1616,24 +1838,39 @@
     if (restoreTriggerFocus) lastFocusedTrigger = null;
   }
 
-  async function tryRegisterReservation(labId, slotId, professorValue, subjectValue, activityValue) {
+  async function tryRegisterReservationBatch(labId, startIso, endIso, slotIds, professorValue, subjectValue, activityValue) {
     const targetLab = labsData.find(function (lab) {
       return lab.id === labId;
     });
     if (!targetLab) return { ok: false, reason: "not_found" };
 
+    const isMulti = slotIds.length > 1 || endIso !== startIso || startIso !== selectedDate;
+    const bodyPayload = isMulti
+      ? {
+          laboratorio_id: targetLab.dbId,
+          data_inicio: startIso,
+          data_fim: endIso,
+          horarios: slotIds,
+          professor: professorValue,
+          disciplina: subjectValue,
+          descricao_atividade: activityValue || "",
+          atividade: activityValue || ""
+        }
+      : {
+          laboratorio_id: targetLab.dbId,
+          data_reserva: startIso,
+          horario_slot: slotIds[0],
+          professor: professorValue,
+          disciplina: subjectValue,
+          descricao_atividade: activityValue || "",
+          atividade: activityValue || ""
+        };
+
     try {
       const response = await fetch(API_BASE_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          laboratorio_id: targetLab.dbId,
-          data_reserva: selectedDate,
-          horario_slot: slotId,
-          professor: professorValue,
-          disciplina: subjectValue,
-          atividade: activityValue || ""
-        })
+        headers: buildAuthHeaders(true),
+        body: JSON.stringify(bodyPayload)
       });
 
       const payload = await response.json().catch(function () {
@@ -1641,12 +1878,19 @@
       });
 
       if (response.status === 409) {
-        return { ok: false, reason: "conflict", labName: targetLab.name, message: payload.error || "" };
+        return {
+          ok: false,
+          reason: "conflict",
+          labName: targetLab.name,
+          message: payload.error || "",
+          conflicts: Array.isArray(payload.conflicts) ? payload.conflicts : []
+        };
       }
       if (!response.ok) {
         return { ok: false, reason: "error", message: payload.error || t("errReserveGeneric") };
       }
-      return { ok: true, labName: targetLab.name, reserva: payload };
+      const createdCount = Array.isArray(payload.reservas) ? payload.reservas.length : payload.count || 1;
+      return { ok: true, labName: targetLab.name, count: createdCount, payload: payload };
     } catch (_err) {
       return {
         ok: false,
@@ -1689,6 +1933,70 @@
     const reservedSlotId = pendingReservation.slotId;
     const reservedSlotTime = pendingReservation.slotTime;
 
+    if (pendingReservation.mode === "edit") {
+      const nextSlotId = dom.inputEditSlot ? dom.inputEditSlot.value : reservedSlotId;
+      const nextSlotDef = getAllSlotDefinitions().find(function (s) {
+        return s.id === nextSlotId;
+      });
+      const nextSlotTime = nextSlotDef ? nextSlotDef.time : reservedSlotTime;
+      const reservaId = pendingReservation.reservaId;
+
+      isRequestInFlight = true;
+      try {
+        const response = await fetch(API_BASE_URL + "/" + encodeURIComponent(reservaId), {
+          method: "PUT",
+          headers: buildAuthHeaders(true),
+          body: JSON.stringify({
+            horario_slot: nextSlotId,
+            disciplina: subjectValue,
+            professor: professorValue,
+            descricao_atividade: activityValue,
+            atividade: activityValue
+          })
+        });
+        const payload = await response.json().catch(function () {
+          return {};
+        });
+
+        if (response.status === 409) {
+          closeReserveModal(false);
+          lastFocusedTrigger = null;
+          showConflictAlert(payload.error || t("conflictServerDetail", { lab: reservedLabName, time: nextSlotTime }), true);
+          return;
+        }
+        if (!response.ok) {
+          closeReserveModal(false);
+          lastFocusedTrigger = null;
+          showAlertBanner(t("errEditReserve"), payload.error || "", true);
+          return;
+        }
+
+        closeReserveModal(false);
+        lastFocusedTrigger = null;
+        hideConflictAlert();
+        await loadScheduleFromApi();
+        renderSchedule();
+        focusUpdatedSlotCard(nextSlotId);
+        showToast(t("toastEditReserveSuccess", { lab: reservedLabName, time: nextSlotTime }));
+      } catch (_err) {
+        closeReserveModal(false);
+        lastFocusedTrigger = null;
+        showAlertBanner(t("errEditReserve"), t("errNetwork"), true);
+      } finally {
+        isRequestInFlight = false;
+      }
+      return;
+    }
+
+    const startIso = dom.inputStartDate && dom.inputStartDate.value ? dom.inputStartDate.value : selectedDate;
+    const endIso = dom.inputEndDate && dom.inputEndDate.value ? dom.inputEndDate.value : startIso;
+    if (endIso < startIso) {
+      closeReserveModal(false);
+      lastFocusedTrigger = null;
+      showAlertBanner(t("errDateRangeOrder"), "", true);
+      return;
+    }
+
     const extraSlotIds = dom.multiSlotList
       ? Array.from(dom.multiSlotList.querySelectorAll(".multi-slot-checkbox:checked")).map(function (cb) {
           return cb.value;
@@ -1698,20 +2006,15 @@
 
     isRequestInFlight = true;
     try {
-      let okCount = 0;
-      let lastError = null;
-
-      for (let i = 0; i < allSlotIds.length; i += 1) {
-        const res = await tryRegisterReservation(
-          reservedLabId,
-          allSlotIds[i],
-          professorValue,
-          subjectValue,
-          activityValue
-        );
-        if (res.ok) okCount += 1;
-        else lastError = res;
-      }
+      const res = await tryRegisterReservationBatch(
+        reservedLabId,
+        startIso,
+        endIso,
+        allSlotIds,
+        professorValue,
+        subjectValue,
+        activityValue
+      );
 
       closeReserveModal(false);
       lastFocusedTrigger = null;
@@ -1719,21 +2022,20 @@
       renderSchedule();
       focusUpdatedSlotCard(reservedSlotId);
 
-      if (lastError && okCount === 0) {
-        if (lastError.reason === "conflict") {
-          showConflictAlert(
-            t("conflictServerDetail", { lab: reservedLabName, time: reservedSlotTime }),
-            true
-          );
+      if (!res.ok) {
+        if (res.reason === "conflict") {
+          const detail = formatConflictDetails(res.conflicts) ||
+            t("conflictServerDetail", { lab: reservedLabName, time: reservedSlotTime });
+          showAlertBanner(res.message || t("conflictMain"), detail, true);
         } else {
-          showAlertBanner(lastError.message || t("errReserveGeneric"), "", true);
+          showAlertBanner(res.message || t("errReserveGeneric"), "", true);
         }
         return;
       }
 
       hideConflictAlert();
       showToast(
-        okCount === 1
+        res.count === 1
           ? t("toastReserveOne", {
               lab: reservedLabName,
               time: reservedSlotTime,
@@ -1741,7 +2043,7 @@
               prof: professorValue
             })
           : t("toastReserveMany", {
-              count: okCount,
+              count: res.count,
               lab: reservedLabName,
               subject: subjectValue,
               prof: professorValue
@@ -2094,6 +2396,133 @@
     });
   }
 
+  // Modal Administrativo de Usuários - renderização compartilhada para suporte a i18n imediato
+  function renderUsersList(users) {
+    if (!dom.usersListContainer) return;
+    dom.usersListContainer.innerHTML = "";
+    cachedUsers = Array.isArray(users) ? users : [];
+
+    if (cachedUsers.length === 0) {
+      const emptyEl = document.createElement("p");
+      emptyEl.className = "users-feedback";
+      emptyEl.textContent = t("usersEmpty");
+      dom.usersListContainer.appendChild(emptyEl);
+      return;
+    }
+
+    cachedUsers.forEach(function (u) {
+      const isCoord = u.perfil === "coordenador";
+      const isSelf =
+        currentUser &&
+        ((currentUser.id && Number(u.id) === Number(currentUser.id)) ||
+          (currentUser.email && String(u.email || "").toLowerCase() === String(currentUser.email).toLowerCase()));
+
+      const row = document.createElement("div");
+      row.className = "user-row";
+
+      const info = document.createElement("div");
+      info.className = "user-row__info";
+
+      const top = document.createElement("div");
+      top.className = "user-row__top";
+
+      const nameEl = document.createElement("p");
+      nameEl.className = "user-row__name";
+      nameEl.textContent = u.nome || t("userFallbackName");
+      top.appendChild(nameEl);
+
+      if (isSelf) {
+        const selfTag = document.createElement("span");
+        selfTag.className = "user-row__self-tag";
+        selfTag.textContent = t("usersSelfBadge");
+        top.appendChild(selfTag);
+      }
+
+      const emailEl = document.createElement("p");
+      emailEl.className = "user-row__email";
+      emailEl.textContent = u.email || "—";
+
+      info.appendChild(top);
+      info.appendChild(emailEl);
+
+      if (u.criado_em) {
+        const parsedCreated = new Date(u.criado_em);
+        if (!Number.isNaN(parsedCreated.getTime())) {
+          const metaEl = document.createElement("p");
+          metaEl.className = "user-row__meta";
+          metaEl.textContent = t("usersCreatedAt", {
+            date: parsedCreated.toLocaleDateString(getDateLocale())
+          });
+          info.appendChild(metaEl);
+        }
+      }
+
+      const actionsWrap = document.createElement("div");
+      actionsWrap.className = "user-row__actions";
+
+      const roleBadge = document.createElement("span");
+      roleBadge.className = "user-role-badge " + (isCoord ? "user-role-badge--coord" : "user-role-badge--prof");
+      roleBadge.textContent = isCoord ? t("roleCoord") : t("roleProf");
+      actionsWrap.appendChild(roleBadge);
+
+      const nextRole = isCoord ? "professor" : "coordenador";
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn-role-toggle" + (isCoord ? " btn-role-toggle--demote" : "");
+      toggleBtn.textContent = isCoord ? t("usersDemoteBtn") : t("usersPromoteBtn");
+      toggleBtn.disabled = Boolean(isSelf && isCoord);
+
+      toggleBtn.addEventListener("click", async function () {
+        if (isRequestInFlight || (isSelf && isCoord)) return;
+        isRequestInFlight = true;
+        toggleBtn.disabled = true;
+        try {
+          const response = await fetch(
+            USERS_API_URL + "/" + encodeURIComponent(u.id) + "/perfil",
+            {
+              method: "PATCH",
+              headers: buildAuthHeaders(true),
+              body: JSON.stringify({ perfil: nextRole })
+            }
+          );
+          const payload = await response.json().catch(function () {
+            return {};
+          });
+          if (!response.ok) {
+            if (dom.usersFeedback) {
+              dom.usersFeedback.textContent = payload.error || t("usersRoleUpdateError");
+              dom.usersFeedback.hidden = false;
+            }
+            return;
+          }
+          if (dom.usersFeedback) dom.usersFeedback.hidden = true;
+          cachedUsers = cachedUsers.map(function (item) {
+            return Number(item.id) === Number(u.id) ? Object.assign({}, item, { perfil: payload.perfil }) : item;
+          });
+          renderUsersList(cachedUsers);
+          showToast(
+            t("usersRoleUpdatedToast", {
+              name: payload.nome || u.nome,
+              role: payload.perfil === "coordenador" ? t("roleCoord") : t("roleProf")
+            })
+          );
+        } catch (_err) {
+          if (dom.usersFeedback) {
+            dom.usersFeedback.textContent = t("errApiConnection");
+            dom.usersFeedback.hidden = false;
+          }
+        } finally {
+          isRequestInFlight = false;
+        }
+      });
+
+      actionsWrap.appendChild(toggleBtn);
+      row.appendChild(info);
+      row.appendChild(actionsWrap);
+      dom.usersListContainer.appendChild(row);
+    });
+  }
+
   function applyLanguage(lang, shouldAnnounce, shouldRender) {
     currentLang = lang === "en" ? "en" : "pt-BR";
     dom.html.lang = currentLang;
@@ -2127,6 +2556,9 @@
       renderWeekStrip();
       renderLabTabs();
       renderSchedule();
+      if (dom.usersDialog && dom.usersDialog.open && cachedUsers.length > 0) {
+        renderUsersList(cachedUsers);
+      }
     }
     if (shouldAnnounce) {
       announce(t("langChangedAnnounce"));
@@ -2142,8 +2574,14 @@
     if (dom.btnNewLab) {
       dom.btnNewLab.hidden = !isCoordinator;
     }
+    if (dom.btnEditLab) {
+      dom.btnEditLab.hidden = !isCoordinator || labsData.length === 0;
+    }
     if (dom.btnDeleteLab) {
       dom.btnDeleteLab.hidden = !isCoordinator || labsData.length === 0;
+    }
+    if (dom.btnUsers) {
+      dom.btnUsers.hidden = !isCoordinator;
     }
     writeStorage(STORAGE_KEYS.profile, activeProfile);
 
@@ -2527,6 +2965,161 @@
         } finally {
           isRequestInFlight = false;
         }
+      });
+    }
+
+    // Modal de Edição de Laboratório (Coordenador)
+    let pendingEditLab = null;
+
+    function closeEditLabModal(restoreFocus) {
+      if (dom.editLabDialog && dom.editLabDialog.open) {
+        dom.editLabDialog.close();
+      }
+      if (dom.editLabForm) dom.editLabForm.reset();
+      if (dom.errorEditLabName) {
+        setFieldError(dom.inputEditLabName, dom.errorEditLabName, "");
+      }
+      pendingEditLab = null;
+      if (restoreFocus && dom.btnEditLab && !dom.btnEditLab.hidden) {
+        dom.btnEditLab.focus();
+      }
+    }
+
+    if (dom.btnEditLab && dom.editLabDialog) {
+      dom.btnEditLab.addEventListener("click", function () {
+        if (activeProfile !== "coordenador") return;
+        const activeLab = labsData.find(function (lab) {
+          return lab.id === activeLabId;
+        });
+        if (!activeLab || !activeLab.dbId) return;
+
+        pendingEditLab = activeLab;
+        if (dom.inputEditLabName) dom.inputEditLabName.value = activeLab.name || "";
+        if (dom.inputEditLabCampus) dom.inputEditLabCampus.value = activeLab.campus || "";
+        if (dom.errorEditLabName) {
+          setFieldError(dom.inputEditLabName, dom.errorEditLabName, "");
+        }
+        dom.editLabDialog.showModal();
+        if (dom.inputEditLabName) dom.inputEditLabName.focus();
+      });
+
+      dom.btnCloseEditLab.addEventListener("click", function () {
+        closeEditLabModal(true);
+      });
+      dom.btnCancelEditLab.addEventListener("click", function () {
+        closeEditLabModal(true);
+      });
+      dom.editLabDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        closeEditLabModal(true);
+      });
+      dom.editLabDialog.addEventListener("click", function (event) {
+        if (event.target === dom.editLabDialog) closeEditLabModal(true);
+      });
+
+      dom.editLabForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!pendingEditLab || isRequestInFlight || activeProfile !== "coordenador") return;
+
+        const nome = dom.inputEditLabName.value.trim();
+        const campus = dom.inputEditLabCampus ? dom.inputEditLabCampus.value.trim() : "";
+        if (!nome) {
+          setFieldError(dom.inputEditLabName, dom.errorEditLabName, t("errLabNameRequired"));
+          dom.inputEditLabName.focus();
+          return;
+        }
+        setFieldError(dom.inputEditLabName, dom.errorEditLabName, "");
+
+        isRequestInFlight = true;
+        try {
+          const response = await fetch(
+            LABS_API_URL + "/" + encodeURIComponent(pendingEditLab.dbId),
+            {
+              method: "PUT",
+              headers: buildAuthHeaders(true),
+              body: JSON.stringify({ nome: nome, campus: campus })
+            }
+          );
+          const payload = await response.json().catch(function () {
+            return {};
+          });
+          if (!response.ok) {
+            setFieldError(dom.inputEditLabName, dom.errorEditLabName, payload.error || t("errEditLab"));
+            return;
+          }
+          closeEditLabModal(true);
+          await loadScheduleFromApi();
+          renderLabTabs();
+          applyProfile(activeProfile, false);
+          renderSchedule();
+          showToast(t("toastLabUpdated", { name: nome }));
+        } catch (_err) {
+          setFieldError(dom.inputEditLabName, dom.errorEditLabName, t("errApiConnection"));
+        } finally {
+          isRequestInFlight = false;
+        }
+      });
+    }
+
+    // Modal Administrativo de Usuários (Exclusivo Coordenador)
+    async function openUsersModal() {
+      if (!dom.usersDialog || activeProfile !== "coordenador") return;
+      if (dom.usersFeedback) {
+        dom.usersFeedback.textContent = t("usersLoading");
+        dom.usersFeedback.hidden = false;
+      }
+      if (dom.usersListContainer) dom.usersListContainer.innerHTML = "";
+      dom.usersDialog.showModal();
+      if (dom.btnCloseUsers) dom.btnCloseUsers.focus();
+
+      try {
+        const response = await fetch(USERS_API_URL, {
+          method: "GET",
+          headers: buildAuthHeaders(false)
+        });
+        const payload = await response.json().catch(function () {
+          return [];
+        });
+        if (!response.ok) {
+          if (dom.usersFeedback) {
+            dom.usersFeedback.textContent = (payload && payload.error) || t("usersLoadError");
+            dom.usersFeedback.hidden = false;
+          }
+          return;
+        }
+        if (dom.usersFeedback) dom.usersFeedback.hidden = true;
+        renderUsersList(payload);
+      } catch (_err) {
+        if (dom.usersFeedback) {
+          dom.usersFeedback.textContent = t("errApiConnection");
+          dom.usersFeedback.hidden = false;
+        }
+      }
+    }
+
+    function closeUsersModal(restoreFocus) {
+      if (dom.usersDialog && dom.usersDialog.open) {
+        dom.usersDialog.close();
+      }
+      if (restoreFocus && dom.btnUsers && !dom.btnUsers.hidden) {
+        dom.btnUsers.focus();
+      }
+    }
+
+    if (dom.btnUsers && dom.usersDialog) {
+      dom.btnUsers.addEventListener("click", openUsersModal);
+      dom.btnCloseUsers.addEventListener("click", function () {
+        closeUsersModal(true);
+      });
+      dom.btnCloseUsersFooter.addEventListener("click", function () {
+        closeUsersModal(true);
+      });
+      dom.usersDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        closeUsersModal(true);
+      });
+      dom.usersDialog.addEventListener("click", function (event) {
+        if (event.target === dom.usersDialog) closeUsersModal(true);
       });
     }
 

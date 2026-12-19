@@ -857,10 +857,57 @@ html.high-contrast .btn-cancel-reserve:hover {
   color: #000000;
 }
 
+.slot-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.btn-edit-reserve {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4375rem;
+  width: 100%;
+  min-width: max(44px, 2.75rem);
+  min-height: max(44px, 2.75rem);
+  padding: 0.625rem 0.875rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-edit-reserve:hover {
+  background-color: var(--bg-page);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+html.high-contrast .btn-edit-reserve {
+  color: #ffff00;
+  background-color: #000000;
+  border: 2px solid #ffff00;
+}
+
+html.high-contrast .btn-edit-reserve:hover {
+  background-color: #ffff00;
+  color: #000000;
+}
+
 .coordinator-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+.coordinator-actions .btn-edit-reserve--full {
+  grid-column: 1 / -1;
 }
 
 .btn-authorize,
@@ -1726,8 +1773,47 @@ html.high-contrast .date-nav-btn--today[aria-pressed="true"] {
 
 .lab-admin-actions[hidden],
 .btn-new-lab[hidden],
-.btn-delete-lab[hidden] {
+.btn-edit-lab[hidden],
+.btn-delete-lab[hidden],
+.btn-users-admin[hidden] {
   display: none;
+}
+
+.btn-edit-lab,
+.btn-users-admin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-edit-lab:hover,
+.btn-users-admin:hover {
+  background-color: #f0fdf4;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.btn-edit-lab:focus-visible,
+.btn-users-admin:focus-visible {
+  outline: 3px solid #166534;
+  outline-offset: 2px;
+}
+
+.btn-users-admin {
+  margin-left: auto;
 }
 
 .btn-new-lab {
@@ -2917,4 +3003,230 @@ html.high-contrast .empty-labs-state__icon {
 html.high-contrast .empty-labs-state__title,
 html.high-contrast .empty-labs-state__desc {
   color: #ffffff;
+}
+
+html.high-contrast .btn-edit-lab,
+html.high-contrast .btn-users-admin {
+  background-color: #000000;
+  color: #ffff00;
+  border: 2px solid #ffff00;
+}
+
+html.high-contrast .btn-edit-lab:hover,
+html.high-contrast .btn-users-admin:hover,
+html.high-contrast .btn-edit-lab:focus-visible,
+html.high-contrast .btn-users-admin:focus-visible {
+  background-color: #ffff00;
+  color: #000000;
+  outline: 3px solid #ffffff;
+}
+
+/* Intervalo de datas na reserva múltipla */
+.date-range-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.date-range-grid__field {
+  margin-bottom: 0.35rem;
+}
+
+.date-range-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+html.high-contrast .date-range-hint {
+  color: #e5e5e5;
+}
+
+@media (max-width: 480px) {
+  .date-range-grid,
+  .slot-actions-row {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-users-admin {
+    margin-left: 0;
+  }
+}
+
+/* Modal Administrativo de Usuários */
+.reserve-dialog--wide {
+  width: min(44rem, calc(100vw - 1.5rem));
+}
+
+.users-feedback {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.user-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.user-row__info {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.user-row__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.user-row__name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.user-row__self-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--status-avail-border);
+  border-radius: var(--radius-pill);
+}
+
+.user-row__email {
+  margin: 0.2rem 0 0;
+  font-size: 0.825rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.user-row__meta {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.user-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.user-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+}
+
+.user-role-badge--coord {
+  color: #14532d;
+  background-color: #dcfce7;
+  border: 1px solid #86efac;
+}
+
+.user-role-badge--prof {
+  color: #334155;
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-role-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+  background-color: #ffffff;
+  border: 1px solid var(--status-avail-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.btn-role-toggle:hover:not(:disabled) {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-primary);
+}
+
+.btn-role-toggle--demote {
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.btn-role-toggle--demote:hover:not(:disabled) {
+  background-color: #fef3c7;
+  border-color: #d97706;
+}
+
+.btn-role-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html.high-contrast .user-row,
+html.high-contrast .users-feedback {
+  background-color: #000000;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+
+html.high-contrast .user-row__name,
+html.high-contrast .user-row__email,
+html.high-contrast .user-row__meta {
+  color: #ffffff;
+}
+
+html.high-contrast .user-role-badge,
+html.high-contrast .user-row__self-tag {
+  background-color: #000000;
+  color: #ffff00;
+  border: 2px solid #ffff00;
+}
+
+html.high-contrast .btn-role-toggle {
+  background-color: #000000;
+  color: #ffff00;
+  border: 2px solid #ffff00;
+}
+
+html.high-contrast .btn-role-toggle:hover:not(:disabled) {
+  background-color: #ffff00;
+  color: #000000;
 }

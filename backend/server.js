@@ -71,7 +71,7 @@ function normalizePersonName(value) {
 }
 
 function readRequestUser(req) {
-  const rawPerfil = req.body?.perfil || req.headers["x-user-perfil"] || "";
+  const rawPerfil = req.headers["x-user-perfil"] || req.body?.perfil || "";
   const rawNomeHeader = req.headers["x-user-nome"];
   let decodedHeaderName = "";
   if (typeof rawNomeHeader === "string" && rawNomeHeader) {
@@ -81,12 +81,40 @@ function readRequestUser(req) {
       decodedHeaderName = rawNomeHeader;
     }
   }
-  const rawNome = req.body?.nome || decodedHeaderName || "";
+  const rawNome = decodedHeaderName || req.body?.nome || "";
+  const rawId = req.headers["x-user-id"] || req.body?.actingUserId || "";
+  const rawEmail = req.headers["x-user-email"] || req.body?.actingUserEmail || "";
+  const parsedId = Number(rawId);
 
   return {
+    id: Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null,
+    email: String(rawEmail).trim().toLowerCase(),
     perfil: String(rawPerfil).trim().toLowerCase(),
     nome: String(rawNome).trim()
   };
+}
+
+function expandDateRangeExcludingSundays(startIso, endIso) {
+  const [sy, sm, sd] = startIso.split("-").map(Number);
+  const [ey, em, ed] = endIso.split("-").map(Number);
+  const start = new Date(Date.UTC(sy, sm - 1, sd));
+  const end = new Date(Date.UTC(ey, em - 1, ed));
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+    return null;
+  }
+  const diffDays = Math.round((end.getTime() - start.getTime()) / 86400000);
+  if (diffDays > 60) {
+    return { error: "O intervalo máximo permitido é de 60 dias por solicitação." };
+  }
+  const dates = [];
+  const cursor = new Date(start.getTime());
+  while (cursor <= end) {
+    if (cursor.getUTCDay() !== 0) {
+      dates.push(cursor.toISOString().slice(0, 10));
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return { dates };
 }
 
 function hashPassword(plainPassword) {
@@ -155,6 +183,7 @@ app.get("/api/reservas", async (req, res) => {
         r.professor,
         r.disciplina,
         r.atividade,
+        r.atividade AS descricao_atividade,
         r.status,
         r.criado_em,
         r.atualizado_em
@@ -187,30 +216,40 @@ app.get("/api/reservas", async (req, res) => {
   }
 });
 
-// POST /api/reservas - Cria nova solicitação de reserva (trata ER_DUP_ENTRY como 409)
+// POST /api/reservas - Cria nova solicitação de reserva (suporta único ou múltiplos horários/dias com checagem atômica)
 app.post("/api/reservas", async (req, res) => {
+  const body = req.body || {};
+  const isBatchMode =
+    Array.isArray(body.horarios) ||
+    Array.isArray(body.datas) ||
+    Boolean(body.data_inicio) ||
+    Boolean(body.data_fim);
+
+  let connection;
   try {
     const {
       laboratorio_id: rawLabId,
       data_reserva: rawDate,
+      data_inicio: rawStartDate,
+      data_fim: rawEndDate,
+      datas: rawDates,
       horario_slot: horarioSlot,
+      horarios: rawHorarios,
       professor,
       disciplina,
-      atividade
-    } = req.body || {};
+      atividade,
+      descricao_atividade: descricaoAtividade
+    } = body;
 
     const laboratorioId = await resolveLabId(rawLabId);
-    const dataReserva = isValidDateString(rawDate) ? rawDate : getLocalDateString();
     const professorClean = typeof professor === "string" ? professor.trim() : "";
     const disciplinaClean = typeof disciplina === "string" ? disciplina.trim() : "";
-    const atividadeClean = typeof atividade === "string" ? atividade.trim() : "";
+    const rawAtividade =
+      descricaoAtividade !== undefined ? descricaoAtividade : atividade;
+    const atividadeClean = typeof rawAtividade === "string" ? rawAtividade.trim() : "";
 
     if (!laboratorioId) {
       return res.status(400).json({ error: "Laboratório inválido ou não informado." });
-    }
-
-    if (!VALID_SLOTS.has(horarioSlot)) {
-      return res.status(400).json({ error: "Horário informado é inválido." });
     }
 
     if (!professorClean || !disciplinaClean) {
@@ -219,20 +258,124 @@ app.post("/api/reservas", async (req, res) => {
       });
     }
 
-    const [result] = await pool.query(
-      `INSERT INTO reservas (laboratorio_id, data_reserva, horario_slot, professor, disciplina, atividade, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'Pendente de Autorização')`,
-      [
-        laboratorioId,
-        dataReserva,
-        horarioSlot,
-        professorClean,
-        disciplinaClean,
-        atividadeClean || null
-      ]
+    // Monta lista de slots solicitados
+    let requestedSlots = [];
+    if (Array.isArray(rawHorarios) && rawHorarios.length > 0) {
+      requestedSlots = rawHorarios.map((s) => String(s || "").trim());
+    } else if (horarioSlot) {
+      requestedSlots = [String(horarioSlot).trim()];
+    }
+
+    if (requestedSlots.length === 0 || requestedSlots.some((s) => !VALID_SLOTS.has(s))) {
+      return res.status(400).json({ error: "Horário informado é inválido." });
+    }
+    const uniqueSlots = [...new Set(requestedSlots)];
+
+    // Monta lista de datas solicitadas
+    let uniqueDates = [];
+    if (Array.isArray(rawDates) && rawDates.length > 0) {
+      const invalidDate = rawDates.find((d) => !isValidDateString(d));
+      if (invalidDate) {
+        return res.status(400).json({ error: "Uma das datas informadas é inválida." });
+      }
+      uniqueDates = [...new Set(rawDates)];
+    } else if (rawStartDate || rawEndDate) {
+      const startIso = isValidDateString(rawStartDate)
+        ? rawStartDate
+        : isValidDateString(rawDate)
+          ? rawDate
+          : getLocalDateString();
+      const endIso = isValidDateString(rawEndDate) ? rawEndDate : startIso;
+      if (!isValidDateString(startIso) || !isValidDateString(endIso)) {
+        return res.status(400).json({ error: "Intervalo de datas inválido." });
+      }
+      const expanded = expandDateRangeExcludingSundays(startIso, endIso);
+      if (!expanded) {
+        return res.status(400).json({
+          error: "A data final deve ser igual ou posterior à data inicial."
+        });
+      }
+      if (expanded.error) {
+        return res.status(400).json({ error: expanded.error });
+      }
+      if (expanded.dates.length === 0) {
+        return res.status(400).json({
+          error: "O intervalo selecionado contém apenas domingo, que não possui horário de reserva."
+        });
+      }
+      uniqueDates = expanded.dates;
+    } else {
+      const singleDate = isValidDateString(rawDate) ? rawDate : getLocalDateString();
+      uniqueDates = [singleDate];
+    }
+
+    const pairs = [];
+    for (const d of uniqueDates) {
+      for (const s of uniqueSlots) {
+        pairs.push({ data_reserva: d, horario_slot: s });
+      }
+    }
+
+    if (pairs.length > 150) {
+      return res.status(400).json({
+        error: "Limite máximo de 150 horários por solicitação múltipla excedido."
+      });
+    }
+
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    // Verifica conflitos individualmente antes de gravar qualquer registro
+    const datePlaceholders = uniqueDates.map(() => "?").join(", ");
+    const slotPlaceholders = uniqueSlots.map(() => "?").join(", ");
+    const [existingConflicts] = await connection.query(
+      `SELECT data_reserva, horario_slot
+       FROM reservas
+       WHERE laboratorio_id = ?
+         AND data_reserva IN (${datePlaceholders})
+         AND horario_slot IN (${slotPlaceholders})
+       FOR UPDATE`,
+      [laboratorioId, ...uniqueDates, ...uniqueSlots]
     );
 
-    const [createdRows] = await pool.query(
+    const existingSet = new Set(
+      existingConflicts.map((row) => `${row.data_reserva}|${row.horario_slot}`)
+    );
+    const conflicts = pairs.filter((p) =>
+      existingSet.has(`${p.data_reserva}|${p.horario_slot}`)
+    );
+
+    if (conflicts.length > 0) {
+      await connection.rollback();
+      const firstConflict = conflicts[0];
+      return res.status(409).json({
+        error:
+          conflicts.length === 1
+            ? `Conflito detectado em ${firstConflict.data_reserva} (${firstConflict.horario_slot}): este horário já possui solicitação pendente ou reserva.`
+            : `Conflito detectado em ${conflicts.length} horários (ex.: ${firstConflict.data_reserva} / ${firstConflict.horario_slot}). Nenhuma reserva foi salva.`,
+        conflicts
+      });
+    }
+
+    const insertedIds = [];
+    for (const pair of pairs) {
+      const [result] = await connection.query(
+        `INSERT INTO reservas (laboratorio_id, data_reserva, horario_slot, professor, disciplina, atividade, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'Pendente de Autorização')`,
+        [
+          laboratorioId,
+          pair.data_reserva,
+          pair.horario_slot,
+          professorClean,
+          disciplinaClean,
+          atividadeClean || null
+        ]
+      );
+      insertedIds.push(result.insertId);
+    }
+
+    const idPlaceholders = insertedIds.map(() => "?").join(", ");
+    const [createdRows] = await connection.query(
       `SELECT
         r.id,
         r.laboratorio_id,
@@ -243,15 +386,30 @@ app.post("/api/reservas", async (req, res) => {
         r.professor,
         r.disciplina,
         r.atividade,
+        r.atividade AS descricao_atividade,
         r.status
       FROM reservas r
       INNER JOIN laboratorios l ON l.id = r.laboratorio_id
-      WHERE r.id = ?`,
-      [result.insertId]
+      WHERE r.id IN (${idPlaceholders})
+      ORDER BY r.data_reserva ASC, r.horario_slot ASC`,
+      insertedIds
     );
 
-    return res.status(201).json(createdRows[0]);
+    await connection.commit();
+
+    if (!isBatchMode && createdRows.length === 1) {
+      return res.status(201).json(createdRows[0]);
+    }
+    return res.status(201).json({
+      count: createdRows.length,
+      reservas: createdRows
+    });
   } catch (error) {
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (_rbErr) {}
+    }
     if (error && (error.code === "ER_DUP_ENTRY" || error.errno === 1062)) {
       return res.status(409).json({
         error:
@@ -261,6 +419,145 @@ app.post("/api/reservas", async (req, res) => {
 
     console.error("Erro ao registrar reserva:", error?.message || error, error);
     return res.status(500).json({ error: "Erro interno ao registrar reserva." });
+  } finally {
+    if (connection) {
+      connection.release();
+    }
+  }
+});
+
+// PUT /api/reservas/:id - Edita matéria, horário, data ou descrição da atividade (dono ou coordenador)
+app.put("/api/reservas/:id", async (req, res) => {
+  try {
+    const reservaId = Number(req.params.id);
+    if (!Number.isInteger(reservaId) || reservaId <= 0) {
+      return res.status(400).json({ error: "Identificador de reserva inválido." });
+    }
+
+    const [existingRows] = await pool.query(
+      "SELECT id, laboratorio_id, data_reserva, horario_slot, professor, disciplina, atividade, status FROM reservas WHERE id = ? LIMIT 1",
+      [reservaId]
+    );
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: "Reserva não encontrada." });
+    }
+
+    const existing = existingRows[0];
+    const requestUser = readRequestUser(req);
+    if (requestUser.perfil !== "coordenador") {
+      if (requestUser.perfil !== "professor") {
+        return res.status(403).json({ error: "Permissão negada para editar esta reserva." });
+      }
+      const isOwner =
+        Boolean(requestUser.nome) &&
+        normalizePersonName(existing.professor) === normalizePersonName(requestUser.nome);
+      if (!isOwner) {
+        return res.status(403).json({
+          error: "Acesso negado: você só pode editar suas próprias reservas."
+        });
+      }
+    }
+
+    const body = req.body || {};
+    let nextLabId = existing.laboratorio_id;
+    if (body.laboratorio_id !== undefined) {
+      const resolved = await resolveLabId(body.laboratorio_id);
+      if (!resolved) {
+        return res.status(400).json({ error: "Laboratório inválido." });
+      }
+      nextLabId = resolved;
+    }
+
+    let nextDate = existing.data_reserva;
+    if (body.data_reserva !== undefined) {
+      if (!isValidDateString(body.data_reserva)) {
+        return res.status(400).json({ error: "Data da reserva inválida." });
+      }
+      nextDate = body.data_reserva;
+    }
+
+    let nextSlot = existing.horario_slot;
+    if (body.horario_slot !== undefined) {
+      const slotClean = String(body.horario_slot || "").trim();
+      if (!VALID_SLOTS.has(slotClean)) {
+        return res.status(400).json({ error: "Horário informado é inválido." });
+      }
+      nextSlot = slotClean;
+    }
+
+    let nextDisciplina = existing.disciplina;
+    if (body.disciplina !== undefined) {
+      const discClean = typeof body.disciplina === "string" ? body.disciplina.trim() : "";
+      if (!discClean) {
+        return res.status(400).json({ error: "O campo disciplina é obrigatório." });
+      }
+      nextDisciplina = discClean;
+    }
+
+    let nextProfessor = existing.professor;
+    if (body.professor !== undefined && requestUser.perfil === "coordenador") {
+      const profClean = typeof body.professor === "string" ? body.professor.trim() : "";
+      if (!profClean) {
+        return res.status(400).json({ error: "O campo professor é obrigatório." });
+      }
+      nextProfessor = profClean;
+    }
+
+    let nextAtividade = existing.atividade || null;
+    const rawAtividade =
+      body.descricao_atividade !== undefined ? body.descricao_atividade : body.atividade;
+    if (rawAtividade !== undefined) {
+      const atvClean = typeof rawAtividade === "string" ? rawAtividade.trim() : "";
+      nextAtividade = atvClean || null;
+    }
+
+    const [conflictRows] = await pool.query(
+      `SELECT id FROM reservas
+       WHERE laboratorio_id = ? AND data_reserva = ? AND horario_slot = ? AND id <> ?
+       LIMIT 1`,
+      [nextLabId, nextDate, nextSlot, reservaId]
+    );
+    if (conflictRows.length > 0) {
+      return res.status(409).json({
+        error: "Conflito detectado: já existe uma reserva ou solicitação pendente neste horário."
+      });
+    }
+
+    await pool.query(
+      `UPDATE reservas
+       SET laboratorio_id = ?, data_reserva = ?, horario_slot = ?, professor = ?, disciplina = ?, atividade = ?
+       WHERE id = ?`,
+      [nextLabId, nextDate, nextSlot, nextProfessor, nextDisciplina, nextAtividade, reservaId]
+    );
+
+    const [updatedRows] = await pool.query(
+      `SELECT
+        r.id,
+        r.laboratorio_id,
+        l.codigo AS laboratorio_codigo,
+        l.nome AS laboratorio_nome,
+        r.data_reserva,
+        r.horario_slot,
+        r.professor,
+        r.disciplina,
+        r.atividade,
+        r.atividade AS descricao_atividade,
+        r.status
+      FROM reservas r
+      INNER JOIN laboratorios l ON l.id = r.laboratorio_id
+      WHERE r.id = ?`,
+      [reservaId]
+    );
+
+    return res.json(updatedRows[0]);
+  } catch (error) {
+    if (error && (error.code === "ER_DUP_ENTRY" || error.errno === 1062)) {
+      return res.status(409).json({
+        error: "Conflito detectado: já existe uma reserva ou solicitação pendente neste horário."
+      });
+    }
+    console.error("Erro ao editar reserva:", error);
+    return res.status(500).json({ error: "Erro interno ao editar reserva." });
   }
 });
 
@@ -397,6 +694,56 @@ app.post("/api/laboratorios", async (req, res) => {
   }
 });
 
+// PUT /api/laboratorios/:id - Edita nome/campus do laboratório (apenas Coordenador)
+app.put("/api/laboratorios/:id", async (req, res) => {
+  const requestUser = readRequestUser(req);
+  if (requestUser.perfil !== "coordenador") {
+    return res.status(403).json({
+      error: "Acesso negado: apenas coordenadores podem editar laboratórios."
+    });
+  }
+
+  try {
+    const labId = await resolveLabId(req.params.id);
+    if (!labId) {
+      return res.status(400).json({ error: "Identificador de laboratório inválido." });
+    }
+
+    const [existing] = await pool.query(
+      "SELECT id, codigo, nome, campus FROM laboratorios WHERE id = ? LIMIT 1",
+      [labId]
+    );
+    if (existing.length === 0) {
+      return res.status(404).json({ error: "Laboratório não encontrado." });
+    }
+
+    const nomeClean = typeof req.body?.nome === "string" ? req.body.nome.trim() : "";
+    if (!nomeClean) {
+      return res.status(400).json({ error: "Informe o nome do laboratório." });
+    }
+
+    const nextCampus =
+      req.body?.campus !== undefined
+        ? String(req.body.campus || "").trim() || existing[0].campus
+        : existing[0].campus;
+
+    await pool.query(
+      "UPDATE laboratorios SET nome = ?, campus = ? WHERE id = ?",
+      [nomeClean, nextCampus, labId]
+    );
+
+    return res.json({
+      id: labId,
+      codigo: existing[0].codigo,
+      nome: nomeClean,
+      campus: nextCampus
+    });
+  } catch (error) {
+    console.error("Erro ao editar laboratório:", error);
+    return res.status(500).json({ error: "Erro interno ao editar laboratório." });
+  }
+});
+
 // DELETE /api/laboratorios/:id - Exclui laboratório e reservas vinculadas (apenas Coordenador)
 app.delete("/api/laboratorios/:id", async (req, res) => {
   const requestUser = readRequestUser(req);
@@ -445,6 +792,93 @@ app.delete("/api/laboratorios/:id", async (req, res) => {
     if (connection) {
       connection.release();
     }
+  }
+});
+
+// GET /api/usuarios - Lista todos os usuários cadastrados sem expor senha (exclusivo Coordenador)
+app.get("/api/usuarios", async (req, res) => {
+  const requestUser = readRequestUser(req);
+  if (requestUser.perfil !== "coordenador") {
+    return res.status(403).json({
+      error: "Acesso negado: apenas coordenadores podem listar usuários."
+    });
+  }
+
+  try {
+    const [rows] = await pool.query(
+      "SELECT id, nome, email, perfil, criado_em FROM usuarios ORDER BY nome ASC, id ASC"
+    );
+    return res.json(rows);
+  } catch (error) {
+    // Caso a coluna criado_em não exista em alguma base antiga, faz fallback seguro sem expor senha
+    if (error && error.code === "ER_BAD_FIELD_ERROR") {
+      try {
+        const [rows] = await pool.query(
+          "SELECT id, nome, email, perfil FROM usuarios ORDER BY nome ASC, id ASC"
+        );
+        return res.json(rows);
+      } catch (innerErr) {
+        console.error("Erro ao listar usuários:", innerErr);
+      }
+    }
+    console.error("Erro ao listar usuários:", error);
+    return res.status(500).json({ error: "Erro interno ao listar usuários." });
+  }
+});
+
+// PATCH /api/usuarios/:id/perfil - Alterna perfil entre 'professor' e 'coordenador' (exclusivo Coordenador)
+app.patch("/api/usuarios/:id/perfil", async (req, res) => {
+  const requestUser = readRequestUser(req);
+  if (requestUser.perfil !== "coordenador") {
+    return res.status(403).json({
+      error: "Acesso negado: apenas coordenadores podem alterar perfis de usuários."
+    });
+  }
+
+  try {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ error: "Identificador de usuário inválido." });
+    }
+
+    const nextPerfil = String(req.body?.perfil || "").trim().toLowerCase();
+    if (nextPerfil !== "professor" && nextPerfil !== "coordenador") {
+      return res.status(400).json({ error: "Perfil inválido. Use 'professor' ou 'coordenador'." });
+    }
+
+    const [rows] = await pool.query(
+      "SELECT id, nome, email, perfil FROM usuarios WHERE id = ? LIMIT 1",
+      [targetId]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Usuário não encontrado." });
+    }
+
+    const targetUser = rows[0];
+    const isSelf =
+      (requestUser.id && Number(targetUser.id) === requestUser.id) ||
+      (requestUser.email && String(targetUser.email || "").trim().toLowerCase() === requestUser.email);
+
+    if (isSelf && nextPerfil !== "coordenador") {
+      return res.status(403).json({
+        error: "Você não pode rebaixar a sua própria conta de coordenador."
+      });
+    }
+
+    await pool.query("UPDATE usuarios SET perfil = ? WHERE id = ?", [
+      nextPerfil,
+      targetId
+    ]);
+
+    return res.json({
+      id: targetUser.id,
+      nome: targetUser.nome,
+      email: targetUser.email,
+      perfil: nextPerfil
+    });
+  } catch (error) {
+    console.error("Erro ao atualizar perfil do usuário:", error);
+    return res.status(500).json({ error: "Erro interno ao atualizar perfil do usuário." });
   }
 });
 
