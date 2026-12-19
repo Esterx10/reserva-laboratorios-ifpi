@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const mysql = require("mysql2/promise");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -36,6 +37,28 @@ function getLocalDateString() {
 
 function isValidDateString(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function hashPassword(plainPassword) {
+  const salt = crypto.randomBytes(8).toString("hex");
+  const derived = crypto.scryptSync(plainPassword, salt, 32).toString("hex");
+  return `scrypt:${salt}:${derived}`;
+}
+
+function verifyPassword(plainPassword, storedPassword) {
+  if (typeof storedPassword !== "string" || !storedPassword) {
+    return false;
+  }
+  if (storedPassword.startsWith("scrypt:")) {
+    const parts = storedPassword.split(":");
+    if (parts.length !== 3) return false;
+    const [, salt, storedHex] = parts;
+    const derived = crypto.scryptSync(plainPassword, salt, 32);
+    const storedBuf = Buffer.from(storedHex, "hex");
+    if (derived.length !== storedBuf.length) return false;
+    return crypto.timingSafeEqual(derived, storedBuf);
+  }
+  return storedPassword === plainPassword;
 }
 
 async function resolveLabId(rawLabId) {
@@ -293,6 +316,85 @@ app.post("/api/laboratorios", async (req, res) => {
     }
     console.error("Erro ao criar laboratório:", err);
     return res.status(500).json({ error: "Erro ao cadastrar laboratório." });
+  }
+});
+
+// POST /api/auth/cadastro - Cadastra novo usuário sempre com perfil 'professor'
+app.post("/api/auth/cadastro", async (req, res) => {
+  try {
+    const { nome, email, senha } = req.body || {};
+    const nomeClean = typeof nome === "string" ? nome.trim() : "";
+    const emailClean = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const senhaRaw = typeof senha === "string" ? senha : "";
+
+    if (!nomeClean || !emailClean || !senhaRaw) {
+      return res.status(400).json({
+        error: "Os campos nome, e-mail e senha são obrigatórios."
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailClean)) {
+      return res.status(400).json({ error: "Informe um e-mail válido." });
+    }
+
+    // Perfil sempre forçado para 'professor', ignorando qualquer valor enviado no body
+    const perfil = "professor";
+    const senhaHash = hashPassword(senhaRaw);
+
+    const [result] = await pool.query(
+      "INSERT INTO usuarios (nome, email, senha, perfil) VALUES (?, ?, ?, ?)",
+      [nomeClean, emailClean, senhaHash, perfil]
+    );
+
+    return res.status(201).json({
+      id: result.insertId,
+      nome: nomeClean,
+      email: emailClean,
+      perfil
+    });
+  } catch (error) {
+    if (error && (error.code === "ER_DUP_ENTRY" || error.errno === 1062)) {
+      return res.status(409).json({
+        error: "Já existe uma conta cadastrada com este e-mail."
+      });
+    }
+    console.error("Erro ao cadastrar usuário:", error);
+    return res.status(500).json({ error: "Erro interno ao cadastrar usuário." });
+  }
+});
+
+// POST /api/auth/login - Valida e-mail e senha e retorna dados do usuário
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { email, senha } = req.body || {};
+    const emailClean = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const senhaRaw = typeof senha === "string" ? senha : "";
+
+    if (!emailClean || !senhaRaw) {
+      return res.status(400).json({
+        error: "Informe e-mail e senha para entrar."
+      });
+    }
+
+    const [rows] = await pool.query(
+      "SELECT id, nome, email, senha, perfil FROM usuarios WHERE LOWER(email) = ? LIMIT 1",
+      [emailClean]
+    );
+
+    if (rows.length === 0 || !verifyPassword(senhaRaw, rows[0].senha)) {
+      return res.status(401).json({ error: "E-mail ou senha inválidos." });
+    }
+
+    const usuario = rows[0];
+    return res.json({
+      id: usuario.id,
+      nome: usuario.nome,
+      email: usuario.email,
+      perfil: usuario.perfil
+    });
+  } catch (error) {
+    console.error("Erro ao realizar login:", error);
+    return res.status(500).json({ error: "Erro interno ao autenticar usuário." });
   }
 });
 
