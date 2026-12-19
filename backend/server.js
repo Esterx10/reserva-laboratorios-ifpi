@@ -210,7 +210,7 @@ app.post("/api/reservas", async (req, res) => {
       ]
     );
 
-    const [updated] = await pool.query(
+    const [createdRows] = await pool.query(
       `SELECT
         r.id,
         r.laboratorio_id,
@@ -225,7 +225,7 @@ app.post("/api/reservas", async (req, res) => {
       FROM reservas r
       INNER JOIN laboratorios l ON l.id = r.laboratorio_id
       WHERE r.id = ?`,
-      [reservaId]
+      [result.insertId]
     );
 
     return res.status(201).json(createdRows[0]);
@@ -237,7 +237,7 @@ app.post("/api/reservas", async (req, res) => {
       });
     }
 
-    console.error("Erro ao registrar reserva:", error);
+    console.error("Erro ao registrar reserva:", error?.message || error, error);
     return res.status(500).json({ error: "Erro interno ao registrar reserva." });
   }
 });
