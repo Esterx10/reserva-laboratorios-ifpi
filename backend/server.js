@@ -9,7 +9,29 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
+
+let ensureFotoPerfilPromise = null;
+async function ensureFotoPerfilColumn() {
+  if (!ensureFotoPerfilPromise) {
+    ensureFotoPerfilPromise = (async () => {
+      try {
+        const [cols] = await pool.query(
+          "SHOW COLUMNS FROM usuarios LIKE 'foto_perfil'"
+        );
+        if (cols.length === 0) {
+          await pool.query(
+            "ALTER TABLE usuarios ADD COLUMN foto_perfil LONGTEXT NULL"
+          );
+        }
+      } catch (err) {
+        ensureFotoPerfilPromise = null;
+        throw err;
+      }
+    })();
+  }
+  return ensureFotoPerfilPromise;
+}
 
 const pool = mysql.createPool({
   host: process.env.MYSQLHOST || process.env.DB_HOST || "localhost",
@@ -429,6 +451,8 @@ app.delete("/api/laboratorios/:id", async (req, res) => {
 // POST /api/auth/cadastro - Cadastra novo usuário sempre com perfil 'professor'
 app.post("/api/auth/cadastro", async (req, res) => {
   try {
+    await ensureFotoPerfilColumn();
+
     const { nome, email, senha } = req.body || {};
     const nomeClean = typeof nome === "string" ? nome.trim() : "";
     const emailClean = typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -457,7 +481,8 @@ app.post("/api/auth/cadastro", async (req, res) => {
       id: result.insertId,
       nome: nomeClean,
       email: emailClean,
-      perfil
+      perfil,
+      foto_perfil: null
     });
   } catch (error) {
     if (error && (error.code === "ER_DUP_ENTRY" || error.errno === 1062)) {
@@ -473,6 +498,8 @@ app.post("/api/auth/cadastro", async (req, res) => {
 // POST /api/auth/login - Valida e-mail e senha e retorna dados do usuário
 app.post("/api/auth/login", async (req, res) => {
   try {
+    await ensureFotoPerfilColumn();
+
     const { email, senha } = req.body || {};
     const emailClean = typeof email === "string" ? email.trim().toLowerCase() : "";
     const senhaRaw = typeof senha === "string" ? senha : "";
@@ -484,7 +511,7 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const [rows] = await pool.query(
-      "SELECT id, nome, email, senha, perfil FROM usuarios WHERE LOWER(email) = ? LIMIT 1",
+      "SELECT id, nome, email, senha, perfil, foto_perfil FROM usuarios WHERE LOWER(email) = ? LIMIT 1",
       [emailClean]
     );
 
@@ -497,11 +524,96 @@ app.post("/api/auth/login", async (req, res) => {
       id: usuario.id,
       nome: usuario.nome,
       email: usuario.email,
-      perfil: usuario.perfil
+      perfil: usuario.perfil,
+      foto_perfil: usuario.foto_perfil || null
     });
   } catch (error) {
     console.error("Erro ao realizar login:", error);
     return res.status(500).json({ error: "Erro interno ao autenticar usuário." });
+  }
+});
+
+// PUT /api/auth/perfil - Atualiza nome e/ou foto_perfil do usuário autenticado no MySQL
+app.put("/api/auth/perfil", async (req, res) => {
+  try {
+    await ensureFotoPerfilColumn();
+
+    const body = req.body || {};
+    const rawId = body.id !== undefined ? body.id : req.headers["x-user-id"];
+    const rawEmail = body.email !== undefined ? body.email : req.headers["x-user-email"];
+    const userId = Number(rawId);
+    const userEmail = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+
+    if ((!Number.isInteger(userId) || userId <= 0) && !userEmail) {
+      return res.status(400).json({ error: "Usuário autenticado não identificado." });
+    }
+
+    let rows = [];
+    if (Number.isInteger(userId) && userId > 0) {
+      const [foundById] = await pool.query(
+        "SELECT id, nome, email, perfil, foto_perfil FROM usuarios WHERE id = ? LIMIT 1",
+        [userId]
+      );
+      rows = foundById;
+    }
+    if (rows.length === 0 && userEmail) {
+      const [foundByEmail] = await pool.query(
+        "SELECT id, nome, email, perfil, foto_perfil FROM usuarios WHERE LOWER(email) = ? LIMIT 1",
+        [userEmail]
+      );
+      rows = foundByEmail;
+    }
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Usuário não encontrado." });
+    }
+
+    const usuario = rows[0];
+
+    let nextNome = usuario.nome;
+    if (body.nome !== undefined) {
+      const nomeClean = typeof body.nome === "string" ? body.nome.trim() : "";
+      if (!nomeClean) {
+        return res.status(400).json({ error: "O nome não pode ficar vazio." });
+      }
+      nextNome = nomeClean.slice(0, 120);
+    }
+
+    let nextFotoPerfil = usuario.foto_perfil || null;
+    if (body.foto_perfil !== undefined) {
+      if (body.foto_perfil === null || body.foto_perfil === "") {
+        nextFotoPerfil = null;
+      } else if (typeof body.foto_perfil === "string") {
+        const fotoClean = body.foto_perfil.trim();
+        if (!fotoClean) {
+          nextFotoPerfil = null;
+        } else if (
+          !/^(data:image\/[a-z0-9.+-]+;base64,|https?:\/\/)/i.test(fotoClean)
+        ) {
+          return res.status(400).json({ error: "Formato de foto inválido." });
+        } else {
+          nextFotoPerfil = fotoClean;
+        }
+      } else {
+        return res.status(400).json({ error: "Formato de foto inválido." });
+      }
+    }
+
+    await pool.query(
+      "UPDATE usuarios SET nome = ?, foto_perfil = ? WHERE id = ?",
+      [nextNome, nextFotoPerfil, usuario.id]
+    );
+
+    return res.json({
+      id: usuario.id,
+      nome: nextNome,
+      email: usuario.email,
+      perfil: usuario.perfil,
+      foto_perfil: nextFotoPerfil
+    });
+  } catch (error) {
+    console.error("Erro ao atualizar perfil:", error);
+    return res.status(500).json({ error: "Erro interno ao atualizar perfil." });
   }
 });
 

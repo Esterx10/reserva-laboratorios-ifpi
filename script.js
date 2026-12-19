@@ -238,7 +238,8 @@
       profileNameUpdated: "Nome atualizado para {name}.",
       profilePhotoUpdated: "Foto de perfil atualizada.",
       profilePhotoError: "Não foi possível carregar a imagem selecionada.",
-      profilePhotoRemoved: "Foto de perfil removida."
+      profilePhotoRemoved: "Foto de perfil removida.",
+      profileUpdateError: "Não foi possível salvar as alterações do perfil."
     },
     en: {
       pageTitle: "IFPI — Campus Angical | Laboratory Schedule Reservation System",
@@ -419,7 +420,8 @@
       profileNameUpdated: "Display name updated to {name}.",
       profilePhotoUpdated: "Profile photo updated.",
       profilePhotoError: "Could not load the selected image.",
-      profilePhotoRemoved: "Profile photo removed."
+      profilePhotoRemoved: "Profile photo removed.",
+      profileUpdateError: "Could not save profile changes."
     }
   };
 
@@ -1979,13 +1981,10 @@
 
   function syncUserProfileUI() {
     if (!currentUser) return;
-    const prefs = loadUserProfilePrefs(currentUser);
-    const displayName = prefs.nome || currentUser.nome || t("userFallbackName");
-    const avatarUrl = prefs.avatar || "";
+    const displayName = currentUser.nome || t("userFallbackName");
+    const avatarUrl = currentUser.foto_perfil || "";
     const isCoord = currentUser.perfil === "coordenador";
     const roleLabel = isCoord ? t("roleCoord") : t("roleProf");
-
-    currentUser.nome = displayName;
 
     if (dom.userBadge) {
       dom.userBadge.textContent = displayName;
@@ -2008,6 +2007,32 @@
 
     renderAvatarElement(dom.headerAvatar, displayName, avatarUrl);
     renderAvatarElement(dom.popoverAvatar, displayName, avatarUrl);
+  }
+
+  async function updateUserProfileOnServer(patch) {
+    if (!currentUser) {
+      throw new Error(t("profileUpdateError"));
+    }
+    const response = await fetch(AUTH_API_URL + "/perfil", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        Object.assign(
+          {
+            id: currentUser.id,
+            email: currentUser.email
+          },
+          patch
+        )
+      )
+    });
+    const payload = await response.json().catch(function () {
+      return {};
+    });
+    if (!response.ok) {
+      throw new Error(payload.error || t("profileUpdateError"));
+    }
+    return payload;
   }
 
   function isProfilePopoverOpen() {
@@ -2046,7 +2071,7 @@
           reject(new Error("Arquivo de imagem inválido."));
         };
         img.onload = function () {
-          const maxSize = 160;
+          const maxSize = 128;
           const canvas = document.createElement("canvas");
           canvas.width = maxSize;
           canvas.height = maxSize;
@@ -2054,8 +2079,14 @@
           const size = Math.min(img.width, img.height);
           const sx = (img.width - size) / 2;
           const sy = (img.height - size) / 2;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, maxSize, maxSize);
           ctx.drawImage(img, sx, sy, size, size, 0, 0, maxSize, maxSize);
-          resolve(canvas.toDataURL("image/jpeg", 0.82));
+          let dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          if (dataUrl.length > 45000) {
+            dataUrl = canvas.toDataURL("image/jpeg", 0.55);
+          }
+          resolve(dataUrl);
         };
         img.src = reader.result;
       };
@@ -2120,9 +2151,9 @@
   }
 
   function showAppForUser(user) {
-    const prefs = loadUserProfilePrefs(user);
     currentUser = Object.assign({}, user || {}, {
-      nome: prefs.nome || (user && user.nome) || t("userFallbackName")
+      nome: (user && user.nome) || t("userFallbackName"),
+      foto_perfil: (user && user.foto_perfil) || null
     });
     document.body.classList.remove("not-logged");
     closeProfilePopover(false);
@@ -2227,46 +2258,69 @@
     }
 
     if (dom.formProfileName) {
-      dom.formProfileName.addEventListener("submit", function (event) {
+      dom.formProfileName.addEventListener("submit", async function (event) {
         event.preventDefault();
-        if (!currentUser || !dom.inputProfileName) return;
+        if (!currentUser || !dom.inputProfileName || isRequestInFlight) return;
         const newName = dom.inputProfileName.value.trim();
         if (!newName) {
           dom.inputProfileName.focus();
           return;
         }
-        saveUserProfilePrefs(currentUser, { nome: newName });
-        currentUser.nome = newName;
-        writeStorage(STORAGE_KEYS.user, JSON.stringify(currentUser));
-        syncUserProfileUI();
-        renderSchedule();
-        showToast(t("profileNameUpdated", { name: newName }));
+        isRequestInFlight = true;
+        try {
+          const updatedUser = await updateUserProfileOnServer({ nome: newName });
+          currentUser = updatedUser;
+          writeStorage(STORAGE_KEYS.user, JSON.stringify(updatedUser));
+          saveUserProfilePrefs(updatedUser, { nome: updatedUser.nome });
+          syncUserProfileUI();
+          renderSchedule();
+          showToast(t("profileNameUpdated", { name: updatedUser.nome }));
+        } catch (err) {
+          showToast(err.message || t("profileUpdateError"), "neutral");
+        } finally {
+          isRequestInFlight = false;
+        }
       });
     }
 
     if (dom.inputProfilePhoto) {
       dom.inputProfilePhoto.addEventListener("change", async function () {
-        if (!currentUser || !dom.inputProfilePhoto.files || !dom.inputProfilePhoto.files[0]) return;
+        if (!currentUser || !dom.inputProfilePhoto.files || !dom.inputProfilePhoto.files[0] || isRequestInFlight) return;
         const file = dom.inputProfilePhoto.files[0];
+        isRequestInFlight = true;
         try {
           const dataUrl = await resizeAvatarFile(file);
-          saveUserProfilePrefs(currentUser, { avatar: dataUrl });
+          const updatedUser = await updateUserProfileOnServer({ foto_perfil: dataUrl });
+          currentUser = updatedUser;
+          writeStorage(STORAGE_KEYS.user, JSON.stringify(updatedUser));
+          saveUserProfilePrefs(updatedUser, { avatar: updatedUser.foto_perfil || "" });
           syncUserProfileUI();
           showToast(t("profilePhotoUpdated"));
-        } catch (_err) {
-          showToast(t("profilePhotoError"), "neutral");
+        } catch (err) {
+          showToast(err.message || t("profilePhotoError"), "neutral");
         } finally {
+          isRequestInFlight = false;
           dom.inputProfilePhoto.value = "";
         }
       });
     }
 
     if (dom.btnRemovePhoto) {
-      dom.btnRemovePhoto.addEventListener("click", function () {
-        if (!currentUser) return;
-        saveUserProfilePrefs(currentUser, { avatar: "" });
-        syncUserProfileUI();
-        showToast(t("profilePhotoRemoved"), "neutral");
+      dom.btnRemovePhoto.addEventListener("click", async function () {
+        if (!currentUser || isRequestInFlight) return;
+        isRequestInFlight = true;
+        try {
+          const updatedUser = await updateUserProfileOnServer({ foto_perfil: null });
+          currentUser = updatedUser;
+          writeStorage(STORAGE_KEYS.user, JSON.stringify(updatedUser));
+          saveUserProfilePrefs(updatedUser, { avatar: "" });
+          syncUserProfileUI();
+          showToast(t("profilePhotoRemoved"), "neutral");
+        } catch (err) {
+          showToast(err.message || t("profileUpdateError"), "neutral");
+        } finally {
+          isRequestInFlight = false;
+        }
       });
     }
 
