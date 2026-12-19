@@ -278,13 +278,43 @@
           </div>
 
           <div class="week-date-picker">
-            <label for="input-data-agenda" class="week-date-picker__label">Outra data:</label>
-            <input
-              type="date"
-              id="input-data-agenda"
-              class="week-date-picker__input"
-              aria-label="Escolher outra data no calendário"
-            >
+            <div class="date-step-controls" role="group" aria-label="Navegação rápida por dia">
+              <button
+                type="button"
+                id="btn-prev-day"
+                class="date-nav-btn"
+                aria-label="Ir para o dia anterior"
+              >
+                &lt; Dia anterior
+              </button>
+              <button
+                type="button"
+                id="btn-today"
+                class="date-nav-btn date-nav-btn--today"
+                aria-pressed="true"
+                aria-label="Voltar para a data de hoje"
+              >
+                Hoje
+              </button>
+              <button
+                type="button"
+                id="btn-next-day"
+                class="date-nav-btn"
+                aria-label="Ir para o próximo dia"
+              >
+                Próximo dia &gt;
+              </button>
+            </div>
+
+            <div class="week-date-picker__field">
+              <label for="input-data-agenda" class="week-date-picker__label">Outra data:</label>
+              <input
+                type="date"
+                id="input-data-agenda"
+                class="week-date-picker__input"
+                aria-label="Escolher outra data no calendário"
+              >
+            </div>
           </div>
         </div>
 

@@ -99,6 +99,9 @@
     scheduleDate: document.getElementById("data-agenda"),
     btnPrintSchedule: document.getElementById("btn-imprimir-agenda"),
     weekDaysList: document.getElementById("week-days-list"),
+    btnPrevDay: document.getElementById("btn-prev-day"),
+    btnToday: document.getElementById("btn-today"),
+    btnNextDay: document.getElementById("btn-next-day"),
     inputDateAgenda: document.getElementById("input-data-agenda"),
     countTodos: document.getElementById("count-todos"),
     countAvail: document.getElementById("count-avail"),
@@ -250,6 +253,19 @@
     if (dom.inputDateAgenda) {
       dom.inputDateAgenda.value = selectedDate;
     }
+    if (dom.btnToday) {
+      dom.btnToday.setAttribute("aria-pressed", String(selectedDate === getTodayDateString()));
+    }
+  }
+
+  function stepDate(deltaDays) {
+    const step = deltaDays >= 0 ? 1 : -1;
+    const nextDate = parseIsoDateLocal(selectedDate);
+    nextDate.setDate(nextDate.getDate() + step);
+    while (nextDate.getDay() === 0) {
+      nextDate.setDate(nextDate.getDate() + step);
+    }
+    selectDate(formatDateToIso(nextDate));
   }
 
   async function selectDate(isoDate) {
@@ -1765,6 +1781,21 @@
     if (dom.inputDateAgenda) {
       dom.inputDateAgenda.addEventListener("change", function () {
         if (dom.inputDateAgenda.value) selectDate(dom.inputDateAgenda.value);
+      });
+    }
+    if (dom.btnPrevDay) {
+      dom.btnPrevDay.addEventListener("click", function () {
+        stepDate(-1);
+      });
+    }
+    if (dom.btnNextDay) {
+      dom.btnNextDay.addEventListener("click", function () {
+        stepDate(1);
+      });
+    }
+    if (dom.btnToday) {
+      dom.btnToday.addEventListener("click", function () {
+        selectDate(getTodayDateString());
       });
     }
 
