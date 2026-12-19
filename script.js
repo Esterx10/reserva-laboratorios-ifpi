@@ -716,6 +716,7 @@
     labelChangePhoto: document.getElementById("label-change-photo"),
     labelProfileName: document.getElementById("label-profile-name"),
     btnSaveProfileName: document.getElementById("btn-save-profile-name"),
+    btnTogglePasswordSection: document.getElementById("btn-toggle-password-section"),
     formProfilePassword: document.getElementById("form-profile-password"),
     inputCurrentPassword: document.getElementById("input-current-password"),
     inputNewPassword: document.getElementById("input-new-password"),
@@ -2449,9 +2450,19 @@
     dom.profilePasswordFeedback.hidden = false;
   }
 
+  function setProfilePasswordSectionOpen(isOpen) {
+    if (dom.formProfilePassword) {
+      dom.formProfilePassword.hidden = !isOpen;
+    }
+    if (dom.btnTogglePasswordSection) {
+      dom.btnTogglePasswordSection.setAttribute("aria-expanded", String(Boolean(isOpen)));
+    }
+  }
+
   function resetProfilePasswordForm() {
     if (dom.formProfilePassword) dom.formProfilePassword.reset();
     setProfilePasswordFeedback("", false);
+    setProfilePasswordSectionOpen(false);
   }
 
   function openProfilePopover() {
@@ -2884,6 +2895,17 @@
           showToast(err.message || t("profileUpdateError"), "neutral");
         } finally {
           isRequestInFlight = false;
+        }
+      });
+    }
+
+    if (dom.btnTogglePasswordSection && dom.formProfilePassword) {
+      dom.btnTogglePasswordSection.addEventListener("click", function () {
+        const willOpen = dom.formProfilePassword.hidden;
+        setProfilePasswordSectionOpen(willOpen);
+        if (willOpen) {
+          setProfilePasswordFeedback("", false);
+          if (dom.inputCurrentPassword) dom.inputCurrentPassword.focus();
         }
       });
     }

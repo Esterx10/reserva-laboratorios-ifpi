@@ -2738,6 +2738,67 @@ html.high-contrast .login-submit {
   color: var(--text-primary);
 }
 
+.profile-password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.profile-password-toggle:hover {
+  background-color: var(--border-default);
+}
+
+.profile-password-toggle:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.profile-password-toggle__left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.profile-password-toggle__chevron {
+  transition: transform 0.15s ease;
+}
+
+.profile-password-toggle[aria-expanded="true"] .profile-password-toggle__chevron {
+  transform: rotate(180deg);
+}
+
+.profile-popover__password-form {
+  margin-top: 0.75rem;
+}
+
+.profile-popover__password-form[hidden] {
+  display: none;
+}
+
+html.high-contrast .profile-password-toggle {
+  background-color: #000000;
+  color: #ffff00;
+  border: 2px solid #ffff00;
+}
+
+html.high-contrast .profile-password-toggle:hover {
+  background-color: #ffff00;
+  color: #000000;
+}
+
 .profile-popover__password-fields {
   display: flex;
   flex-direction: column;
