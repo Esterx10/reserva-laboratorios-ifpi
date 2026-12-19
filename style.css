@@ -1923,7 +1923,7 @@ html.high-contrast .btn-print-schedule {
     0 4px 16px -4px rgba(15, 23, 42, 0.05);
 }
 
-/* Lado Esquerdo: Verde Institucional Profundo */
+/* Lado Esquerdo: Foto real de laboratório com overlay verde institucional profundo */
 .login-hero {
   position: relative;
   display: flex;
@@ -1931,7 +1931,18 @@ html.high-contrast .btn-print-schedule {
   justify-content: space-between;
   gap: 2.5rem;
   padding: 3.25rem 3rem;
-  background: linear-gradient(155deg, #0b2c1d 0%, #103b2c 54%, #154e39 100%);
+  background-color: #0b2c1d;
+  background-image:
+    linear-gradient(
+      155deg,
+      rgba(11, 44, 29, 0.91) 0%,
+      rgba(16, 59, 44, 0.85) 54%,
+      rgba(20, 83, 45, 0.89) 100%
+    ),
+    url("https://images.unsplash.com/photo-1629904853893-c2c8981a1dc5?auto=format&fit=crop&w=1200&q=80");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   color: #f8fafc;
   overflow: hidden;
 }
@@ -1988,6 +1999,7 @@ html.high-contrast .btn-print-schedule {
 
 .login-hero__content {
   max-width: 340px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .login-hero__content h2 {
@@ -2003,7 +2015,7 @@ html.high-contrast .btn-print-schedule {
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.7;
-  color: rgba(248, 250, 252, 0.8);
+  color: rgba(248, 250, 252, 0.9);
 }
 
 .login-hero__meta {
@@ -2013,11 +2025,11 @@ html.high-contrast .btn-print-schedule {
   width: fit-content;
   padding: 0.45rem 0.85rem;
   border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(11, 44, 29, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   font-size: 0.8rem;
   font-weight: 500;
-  color: rgba(248, 250, 252, 0.86);
+  color: #f8fafc;
   letter-spacing: 0.01em;
 }
 
@@ -2137,10 +2149,6 @@ html.high-contrast .btn-print-schedule {
   color: #103b2c;
 }
 
-.input-with-icon .form-input {
-  padding-left: 2.75rem;
-}
-
 .login-form .form-input {
   width: 100%;
   min-height: 2.9rem;
@@ -2152,6 +2160,10 @@ html.high-contrast .btn-print-schedule {
   font-size: 0.9375rem;
   color: #0f172a;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.login-form .input-with-icon .form-input {
+  padding-left: 2.85rem;
 }
 
 .login-form .form-input::placeholder {
