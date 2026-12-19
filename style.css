@@ -1663,57 +1663,139 @@ html.high-contrast .week-day-btn[aria-pressed="true"] {
   }
 }
 
-/* Botão + Novo Laboratório (só Coordenador) */
+/* Botão + Novo Laboratório (integrado às abas, só Coordenador) */
 .btn-new-lab {
-  padding: 0.5rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 1.1rem;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: #ffffff;
-  background-color: #111827;
-  border: 1px solid #111827;
+  color: #166534;
+  background-color: #f0fdf4;
+  border: 1.5px dashed #16a34a;
   border-radius: var(--radius-md);
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .btn-new-lab:hover {
-  opacity: 0.9;
+  background-color: #dcfce7;
+  border-color: #15803d;
+  border-style: solid;
 }
 
-/* Seleção múltipla de horários no modal */
+.btn-new-lab:focus-visible {
+  outline: 3px solid #166534;
+  outline-offset: 2px;
+}
+
+/* Seleção múltipla acessível de horários no modal */
 .multi-slot-group {
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  background-color: var(--bg-page);
+  margin-top: 0.75rem;
+  padding: 0.85rem;
+  background-color: #f8fafc;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
 }
 
 .multi-slot-group__title {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 .multi-slot-list {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.45rem;
 }
 
 .multi-slot-option {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
   font-size: 0.875rem;
+  font-weight: 500;
   color: var(--text-primary);
+  background-color: #ffffff;
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
+.multi-slot-option:hover {
+  border-color: #16a34a;
+  background-color: #f0fdf4;
+}
+
+.multi-slot-option:has(.multi-slot-checkbox:checked) {
+  border-color: #15803d;
+  background-color: #dcfce7;
+  color: #14532d;
+  font-weight: 600;
+}
+
+.multi-slot-option:has(.multi-slot-checkbox:focus-visible) {
+  outline: 3px solid #166534;
+  outline-offset: 2px;
+}
+
+.multi-slot-checkbox {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: #166534;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Alto contraste */
 html.high-contrast .btn-new-lab {
+  background-color: #000000;
+  color: #ffff00;
+  border: 2px dashed #ffff00;
+}
+
+html.high-contrast .btn-new-lab:hover,
+html.high-contrast .btn-new-lab:focus-visible {
   background-color: #ffff00;
   color: #000000;
-  border: 2px solid #ffff00;
+  border-style: solid;
+  outline: 3px solid #ffffff;
 }
+
+html.high-contrast .multi-slot-group {
+  background-color: #000000;
+  border: 2px solid #ffffff;
+}
+
+html.high-contrast .multi-slot-group__title {
+  color: #ffffff;
+}
+
+html.high-contrast .multi-slot-option {
+  background-color: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+html.high-contrast .multi-slot-option:has(.multi-slot-checkbox:checked) {
+  background-color: #ffff00;
+  color: #000000;
+  border-color: #ffff00;
+}
+
+html.high-contrast .multi-slot-checkbox {
+  accent-color: #ffff00;
+}
+
