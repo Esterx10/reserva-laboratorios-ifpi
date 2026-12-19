@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="not-logged">
-  <a href="#conteudo-principal" class="skip-link">Ir para o conteúdo principal</a>
+  <a href="#conteudo-principal" class="skip-link" data-i18n="skipLink">Ir para o conteúdo principal</a>
 
   <!-- Tela de Login / Cadastro Clean & Elegante -->
   <section id="tela-login" class="login-screen" aria-labelledby="titulo-login">
@@ -35,13 +35,13 @@
           </span>
           <div class="login-hero__brand-text">
             <span class="login-hero__inst">IFPI — Campus Angical</span>
-            <span class="login-hero__sys">Reserva de Laboratórios</span>
+            <span class="login-hero__sys" data-i18n="loginHeroSys">Reserva de Laboratórios</span>
           </div>
         </div>
 
         <div class="login-hero__content">
-          <h2>Gestão simples para os laboratórios.</h2>
-          <p>
+          <h2 data-i18n="loginHeroHeadline">Gestão simples para os laboratórios.</h2>
+          <p data-i18n="loginHeroBody">
             Consulte horários disponíveis, solicite reservas por turno e acompanhe autorizações em um só lugar.
           </p>
         </div>
@@ -51,7 +51,7 @@
             <circle cx="12" cy="12" r="9"></circle>
             <path d="M12 7v5l3 2"></path>
           </svg>
-          <span>Horário de atendimento: 07:00 às 22:00</span>
+          <span data-i18n="loginHeroHours">Horário de atendimento: 07:00 às 22:00</span>
         </div>
       </div>
 
@@ -59,50 +59,50 @@
       <div class="login-panel">
         <div class="login-card">
           <header class="login-card__header">
-            <h1 id="titulo-login" class="login-card__title">Acesso ao sistema</h1>
-            <p class="login-card__subtitle">Use seu e-mail institucional para continuar.</p>
+            <h1 id="titulo-login" class="login-card__title" data-i18n="loginTitle">Acesso ao sistema</h1>
+            <p class="login-card__subtitle" data-i18n="loginSubtitle">Use seu e-mail institucional para continuar.</p>
           </header>
 
-          <div class="auth-tabs" role="tablist" aria-label="Tipo de acesso">
-            <button type="button" id="tab-auth-login" class="auth-tab" role="tab" aria-selected="true">
+          <div class="auth-tabs" role="tablist" aria-label="Tipo de acesso" data-i18n-aria-label="authTabsAria">
+            <button type="button" id="tab-auth-login" class="auth-tab" role="tab" aria-selected="true" data-i18n="authTabLogin">
               Entrar
             </button>
-            <button type="button" id="tab-auth-register" class="auth-tab" role="tab" aria-selected="false">
+            <button type="button" id="tab-auth-register" class="auth-tab" role="tab" aria-selected="false" data-i18n="authTabRegister">
               Criar conta
             </button>
           </div>
 
           <form id="form-auth" class="login-form" novalidate>
             <div id="auth-field-nome" class="form-group" hidden>
-              <label for="input-auth-nome" class="form-label">Nome completo</label>
+              <label for="input-auth-nome" class="form-label" data-i18n="authLabelName">Nome completo</label>
               <div class="input-with-icon">
                 <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                   <circle cx="12" cy="7" r="4"></circle>
                 </svg>
-                <input type="text" id="input-auth-nome" class="form-input" autocomplete="name" placeholder="Ex.: Prof. Maria Souza">
+                <input type="text" id="input-auth-nome" class="form-input" autocomplete="name" placeholder="Ex.: Prof. Maria Souza" data-i18n-placeholder="authPlaceholderName">
               </div>
             </div>
 
             <div class="form-group">
-              <label for="input-auth-email" class="form-label">E-mail</label>
+              <label for="input-auth-email" class="form-label" data-i18n="authLabelEmail">E-mail</label>
               <div class="input-with-icon">
                 <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="2" y="4" width="20" height="16" rx="2"></rect>
                   <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
                 </svg>
-                <input type="email" id="input-auth-email" class="form-input" autocomplete="email" required placeholder="nome@ifpi.edu.br">
+                <input type="email" id="input-auth-email" class="form-input" autocomplete="email" required placeholder="nome@ifpi.edu.br" data-i18n-placeholder="authPlaceholderEmail">
               </div>
             </div>
 
             <div class="form-group">
-              <label for="input-auth-senha" class="form-label">Senha</label>
+              <label for="input-auth-senha" class="form-label" data-i18n="authLabelPassword">Senha</label>
               <div class="input-with-icon">
                 <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="11" width="18" height="11" rx="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
-                <input type="password" id="input-auth-senha" class="form-input" autocomplete="current-password" required placeholder="Sua senha">
+                <input type="password" id="input-auth-senha" class="form-input" autocomplete="current-password" required placeholder="Sua senha" data-i18n-placeholder="authPlaceholderPassword">
               </div>
             </div>
 
@@ -141,20 +141,22 @@
 
         <div class="brand-text">
           <p class="brand-institution">IFPI — Campus Angical</p>
-          <h1>Sistema de Reserva de Horários dos Laboratórios</h1>
-          <p class="site-subtitle">Consulta e agendamento diário dos laboratórios (07:00 às 22:00)</p>
+          <h1 data-i18n="appTitle">Sistema de Reserva de Horários dos Laboratórios</h1>
+          <p class="site-subtitle" data-i18n="appSubtitle">Consulta e agendamento diário dos laboratórios (07:00 às 22:00)</p>
         </div>
       </div>
 
       <div class="header-actions">
         <!-- 1. Acessibilidade -->
-        <div class="a11y-controls header-pill-group" role="group" aria-label="Acessibilidade: tamanho da fonte">
+        <div class="a11y-controls header-pill-group" role="group" aria-label="Acessibilidade: tamanho da fonte" data-i18n-aria-label="a11yFontGroupAria">
           <button
             type="button"
             id="btn-font-decrease"
             class="a11y-btn"
             aria-label="Diminuir tamanho da fonte"
             title="Diminuir tamanho da fonte"
+            data-i18n-aria-label="btnFontDecreaseAria"
+            data-i18n-title="btnFontDecreaseAria"
           >
             <span aria-hidden="true">A-</span>
           </button>
@@ -167,6 +169,8 @@
             class="a11y-btn"
             aria-label="Aumentar tamanho da fonte"
             title="Aumentar tamanho da fonte"
+            data-i18n-aria-label="btnFontIncreaseAria"
+            data-i18n-title="btnFontIncreaseAria"
           >
             <span aria-hidden="true">A+</span>
           </button>
@@ -194,6 +198,7 @@
             class="profile-popover"
             role="dialog"
             aria-label="Menu do perfil do usuário"
+            data-i18n-aria-label="profilePopoverAria"
             hidden
           >
             <div class="profile-popover__header">
@@ -211,16 +216,16 @@
                   <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                   <circle cx="12" cy="13" r="4"></circle>
                 </svg>
-                <span id="label-change-photo">Alterar foto</span>
+                <span id="label-change-photo" data-i18n="profileChangePhoto">Alterar foto</span>
               </label>
               <input type="file" id="input-profile-photo" accept="image/*" class="sr-only">
-              <button type="button" id="btn-remove-photo" class="profile-photo-remove" hidden>
+              <button type="button" id="btn-remove-photo" class="profile-photo-remove" data-i18n="profileRemovePhoto" hidden>
                 Remover foto
               </button>
             </div>
 
             <form id="form-profile-name" class="profile-popover__form" novalidate>
-              <label for="input-profile-name" id="label-profile-name" class="profile-popover__label">
+              <label for="input-profile-name" id="label-profile-name" class="profile-popover__label" data-i18n="profileLabelName">
                 Alterar nome
               </label>
               <div class="profile-popover__name-row">
@@ -230,8 +235,9 @@
                   class="profile-popover__input"
                   maxlength="80"
                   placeholder="Seu nome"
+                  data-i18n-placeholder="profilePlaceholderName"
                 >
-                <button type="submit" id="btn-save-profile-name" class="profile-popover__save">
+                <button type="submit" id="btn-save-profile-name" class="profile-popover__save" data-i18n="profileSaveName">
                   Salvar
                 </button>
               </div>
@@ -244,14 +250,14 @@
                   <polyline points="16 17 21 12 16 7"></polyline>
                   <line x1="21" y1="12" x2="9" y2="12"></line>
                 </svg>
-                <span id="label-btn-logout">Sair</span>
+                <span id="label-btn-logout" data-i18n="profileLogout">Sair</span>
               </button>
             </div>
           </div>
         </div>
 
         <!-- 3. Idioma -->
-        <div class="header-pill-group lang-controls" role="group" aria-label="Selecionar idioma">
+        <div class="header-pill-group lang-controls" role="group" aria-label="Selecionar idioma" data-i18n-aria-label="langGroupAria">
           <button type="button" id="btn-lang-pt" class="a11y-btn" data-lang="pt-BR" aria-pressed="true" aria-label="Idioma Português">
             PT
           </button>
@@ -261,19 +267,20 @@
         </div>
 
         <!-- 4. Tema -->
-        <div class="header-pill-group theme-controls" role="group" aria-label="Tema visual">
+        <div class="header-pill-group theme-controls" role="group" aria-label="Tema visual" data-i18n-aria-label="themeGroupAria">
           <button
             type="button"
             id="btn-high-contrast"
             class="a11y-btn"
             aria-pressed="false"
             aria-label="Alternar tema de alto contraste"
+            data-i18n-aria-label="btnHighContrastAria"
           >
             <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9"></circle>
               <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"></path>
             </svg>
-            <span id="label-theme-btn">Alto Contraste</span>
+            <span id="label-theme-btn" data-i18n="btnThemeLabel">Alto Contraste</span>
           </button>
         </div>
       </div>
@@ -285,8 +292,8 @@
     <div class="container">
       <!-- Seletor de Laboratórios -->
       <section class="lab-selector-section" aria-labelledby="titulo-seletor">
-        <h2 id="titulo-seletor" class="section-heading">Selecione o laboratório para consultar a agenda</h2>
-        <div id="lab-tablist" class="lab-tablist" role="tablist" aria-label="Laboratórios disponíveis">
+        <h2 id="titulo-seletor" class="section-heading" data-i18n="selectorHeading">Selecione o laboratório para consultar a agenda</h2>
+        <div id="lab-tablist" class="lab-tablist" role="tablist" aria-label="Laboratórios disponíveis" data-i18n-aria-label="labTablistAria">
           <!-- Abas geradas dinamicamente via JavaScript -->
         </div>
         <div id="lab-admin-actions" class="lab-admin-actions" hidden>
@@ -296,6 +303,8 @@
             class="btn-new-lab"
             hidden
             aria-label="Adicionar novo laboratório"
+            data-i18n="btnNewLab"
+            data-i18n-aria-label="btnNewLabAria"
           >
             + Novo Laboratório
           </button>
@@ -305,12 +314,13 @@
             class="btn-delete-lab"
             hidden
             aria-label="Excluir laboratório selecionado"
+            data-i18n-aria-label="btnDeleteLabAria"
           >
             <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
             </svg>
-            <span>Excluir Laboratório</span>
+            <span data-i18n="btnDeleteLab">Excluir Laboratório</span>
           </button>
         </div>
       </section>
@@ -332,46 +342,49 @@
               id="btn-imprimir-agenda"
               class="btn-print-schedule"
               aria-label="Imprimir agenda do dia ou salvar em PDF"
+              data-i18n-aria-label="btnPrintAria"
             >
               <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="6 9 6 2 18 2 18 9"></polyline>
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
-              <span>Imprimir Agenda</span>
+              <span data-i18n="btnPrintLabel">Imprimir Agenda</span>
             </button>
           </div>
 
           <!-- Filtros com contagem integrada -->
-          <div class="status-filters status-filters--inline" role="group" aria-label="Filtrar horários por status">
+          <div class="status-filters status-filters--inline" role="group" aria-label="Filtrar horários por status" data-i18n-aria-label="statusFiltersAria">
             <button type="button" class="filter-pill" data-status-filter="todos" aria-pressed="true">
-              Todos <span class="filter-count" id="count-todos">0</span>
+              <span data-i18n="filterAll">Todos</span> <span class="filter-count" id="count-todos">0</span>
             </button>
             <button type="button" class="filter-pill" data-status-filter="Disponível" aria-pressed="false">
-              Disponíveis <span class="filter-count" id="count-avail">0</span>
+              <span data-i18n="filterAvailable">Disponíveis</span> <span class="filter-count" id="count-avail">0</span>
             </button>
             <button type="button" class="filter-pill" data-status-filter="Pendente de Autorização" aria-pressed="false">
-              Pendentes <span class="filter-count" id="count-pend">0</span>
+              <span data-i18n="filterPending">Pendentes</span> <span class="filter-count" id="count-pend">0</span>
             </button>
             <button type="button" class="filter-pill" data-status-filter="Reservado" aria-pressed="false">
-              Reservados <span class="filter-count" id="count-res">0</span>
+              <span data-i18n="filterReserved">Reservados</span> <span class="filter-count" id="count-res">0</span>
             </button>
           </div>
         </div>
 
         <!-- Navegação semanal (Seg a Sáb) + Seletor de data -->
-        <div class="week-nav" role="region" aria-label="Selecionar dia da semana">
-          <div id="week-days-list" class="week-days" role="group" aria-label="Dias da semana de segunda a sábado">
+        <div class="week-nav" role="region" aria-label="Selecionar dia da semana" data-i18n-aria-label="weekNavAria">
+          <div id="week-days-list" class="week-days" role="group" aria-label="Dias da semana de segunda a sábado" data-i18n-aria-label="weekDaysListAria">
             <!-- Botões Seg a Sáb gerados dinamicamente -->
           </div>
 
           <div class="week-date-picker">
-            <div class="date-step-controls" role="group" aria-label="Navegação rápida por dia">
+            <div class="date-step-controls" role="group" aria-label="Navegação rápida por dia" data-i18n-aria-label="dateStepControlsAria">
               <button
                 type="button"
                 id="btn-prev-day"
                 class="date-nav-btn"
                 aria-label="Ir para o dia anterior"
+                data-i18n="btnPrevDay"
+                data-i18n-aria-label="btnPrevDayAria"
               >
                 &lt; Dia anterior
               </button>
@@ -381,6 +394,8 @@
                 class="date-nav-btn date-nav-btn--today"
                 aria-pressed="true"
                 aria-label="Voltar para a data de hoje"
+                data-i18n="btnToday"
+                data-i18n-aria-label="btnTodayAria"
               >
                 Hoje
               </button>
@@ -389,32 +404,35 @@
                 id="btn-next-day"
                 class="date-nav-btn"
                 aria-label="Ir para o próximo dia"
+                data-i18n="btnNextDay"
+                data-i18n-aria-label="btnNextDayAria"
               >
                 Próximo dia &gt;
               </button>
             </div>
 
             <div class="week-date-picker__field">
-              <label for="input-data-agenda" class="week-date-picker__label">Outra data:</label>
+              <label for="input-data-agenda" class="week-date-picker__label" data-i18n="otherDateLabel">Outra data:</label>
               <input
                 type="date"
                 id="input-data-agenda"
                 class="week-date-picker__input"
                 aria-label="Escolher outra data no calendário"
+                data-i18n-aria-label="inputDateAgendaAria"
               >
             </div>
           </div>
         </div>
 
         <!-- Filtro por Turno (Manhã / Tarde / Noite) -->
-        <div class="shift-tabs-bar" role="region" aria-label="Filtrar por turno">
-          <div id="shift-tablist" class="shift-tabs" role="tablist" aria-label="Turnos do dia">
+        <div class="shift-tabs-bar" role="region" aria-label="Filtrar por turno" data-i18n-aria-label="shiftTabsBarAria">
+          <div id="shift-tablist" class="shift-tabs" role="tablist" aria-label="Turnos do dia" data-i18n-aria-label="shiftTablistAria">
             <button type="button" class="shift-tab" role="tab" id="tab-shift-manha" data-shift-tab="manha" aria-selected="true" tabindex="0">
               <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4"></circle>
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
               </svg>
-              <span class="shift-tab__label">Manhã</span>
+              <span class="shift-tab__label" data-i18n="shiftMorning">Manhã</span>
               <span class="shift-tab__hours">07:00 – 12:20</span>
             </button>
             <button type="button" class="shift-tab" role="tab" id="tab-shift-tarde" data-shift-tab="tarde" aria-selected="false" tabindex="-1">
@@ -422,14 +440,14 @@
                 <circle cx="12" cy="12" r="9"></circle>
                 <path d="M12 7v5l3 2"></path>
               </svg>
-              <span class="shift-tab__label">Tarde</span>
+              <span class="shift-tab__label" data-i18n="shiftAfternoon">Tarde</span>
               <span class="shift-tab__hours">13:00 – 17:20</span>
             </button>
             <button type="button" class="shift-tab" role="tab" id="tab-shift-noite" data-shift-tab="noite" aria-selected="false" tabindex="-1">
               <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
-              <span class="shift-tab__label">Noite</span>
+              <span class="shift-tab__label" data-i18n="shiftEvening">Noite</span>
               <span class="shift-tab__hours">18:00 – 22:00</span>
             </button>
           </div>
@@ -449,7 +467,7 @@
               <p id="conflict-alert-detail" class="conflict-alert__detail"></p>
             </div>
           </div>
-          <button type="button" id="btn-fechar-conflito" class="conflict-alert__close" aria-label="Fechar alerta de conflito">
+          <button type="button" id="btn-fechar-conflito" class="conflict-alert__close" aria-label="Fechar alerta de conflito" data-i18n-aria-label="btnCloseConflictAria">
             <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 6 6 18M6 6l12 12"></path>
             </svg>
@@ -475,8 +493,8 @@
   >
     <div class="reserve-dialog__header">
       <div>
-        <h2 id="modal-reserva-titulo" class="reserve-dialog__title">Registrar Reserva de Horário</h2>
-        <p id="modal-reserva-desc" class="reserve-dialog__subtitle">
+        <h2 id="modal-reserva-titulo" class="reserve-dialog__title" data-i18n="reserveModalTitle">Registrar Reserva de Horário</h2>
+        <p id="modal-reserva-desc" class="reserve-dialog__subtitle" data-i18n="reserveModalDesc">
           Preencha os dados obrigatórios para enviar a solicitação de reserva.
         </p>
       </div>
@@ -485,6 +503,7 @@
         id="btn-fechar-modal"
         class="btn-dialog-close"
         aria-label="Fechar janela de reserva"
+        data-i18n-aria-label="reserveModalCloseAria"
       >
         <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 6 6 18M6 6l12 12"></path>
@@ -493,13 +512,13 @@
     </div>
 
     <div class="reserve-dialog__body">
-      <dl class="modal-context" aria-label="Resumo do horário selecionado">
+      <dl class="modal-context" aria-label="Resumo do horário selecionado" data-i18n-aria-label="reserveSummaryAria">
         <div class="modal-context__item">
-          <dt class="modal-context__label">Laboratório</dt>
+          <dt class="modal-context__label" data-i18n="labelLab">Laboratório</dt>
           <dd id="modal-lab-nome" class="modal-context__value">—</dd>
         </div>
         <div class="modal-context__item">
-          <dt class="modal-context__label">Horário</dt>
+          <dt class="modal-context__label" data-i18n="labelTime">Horário</dt>
           <dd id="modal-slot-horario" class="modal-context__value">—</dd>
         </div>
       </dl>
@@ -507,7 +526,7 @@
       <form id="form-reserva" novalidate>
         <div class="form-group">
           <label for="input-professor" class="form-label">
-            Nome do Professor <span class="form-required" aria-hidden="true">*</span>
+            <span data-i18n="reserveFieldProfessor">Nome do Professor</span> <span class="form-required" aria-hidden="true">*</span>
           </label>
           <input
             type="text"
@@ -520,13 +539,14 @@
             aria-describedby="erro-professor"
             autocomplete="name"
             placeholder="Ex.: Prof. João Silva"
+            data-i18n-placeholder="reservePlaceholderProfessor"
           >
           <p id="erro-professor" class="field-error" role="alert"></p>
         </div>
 
         <div class="form-group">
           <label for="input-disciplina" class="form-label">
-            Matéria / Disciplina <span class="form-required" aria-hidden="true">*</span>
+            <span data-i18n="reserveFieldSubject">Matéria / Disciplina</span> <span class="form-required" aria-hidden="true">*</span>
           </label>
           <input
             type="text"
@@ -538,13 +558,14 @@
             aria-invalid="false"
             aria-describedby="erro-disciplina"
             placeholder="Ex.: Programação Web"
+            data-i18n-placeholder="reservePlaceholderSubject"
           >
           <p id="erro-disciplina" class="field-error" role="alert"></p>
         </div>
 
         <div class="form-group">
           <label for="input-atividade" class="form-label">
-            Atividade da Aula <span class="form-optional">(opcional)</span>
+            <span data-i18n="reserveFieldActivity">Atividade da Aula</span> <span class="form-optional" data-i18n="optionalTag">(opcional)</span>
           </label>
           <input
             type="text"
@@ -552,19 +573,20 @@
             name="activity"
             class="form-input"
             placeholder="Ex.: Aula prática de consultas SQL"
+            data-i18n-placeholder="reservePlaceholderActivity"
           >
         </div>
 
         <fieldset id="multi-slot-group" class="multi-slot-group" hidden>
-          <legend class="multi-slot-group__title">Também reservar neste turno (opcional):</legend>
+          <legend class="multi-slot-group__title" data-i18n="reserveMultiSlotTitle">Também reservar neste turno (opcional):</legend>
           <div id="multi-slot-list" class="multi-slot-list"></div>
         </fieldset>
 
         <div class="reserve-dialog__actions">
-          <button type="button" id="btn-cancelar-reserva" class="btn-secondary">
+          <button type="button" id="btn-cancelar-reserva" class="btn-secondary" data-i18n="btnCancel">
             Cancelar
           </button>
-          <button type="submit" id="btn-confirmar-reserva" class="btn-primary">
+          <button type="submit" id="btn-confirmar-reserva" class="btn-primary" data-i18n="btnConfirmReservation">
             Confirmar Reserva
           </button>
         </div>
@@ -581,8 +603,8 @@
   >
     <div class="reserve-dialog__header reserve-dialog__header--danger">
       <div>
-        <h2 id="titulo-modal-excluir-lab" class="reserve-dialog__title">Excluir Laboratório</h2>
-        <p id="desc-modal-excluir-lab" class="reserve-dialog__subtitle">
+        <h2 id="titulo-modal-excluir-lab" class="reserve-dialog__title" data-i18n="deleteLabTitle">Excluir Laboratório</h2>
+        <p id="desc-modal-excluir-lab" class="reserve-dialog__subtitle" data-i18n="deleteLabDesc">
           Tem certeza de que deseja excluir este laboratório? Todas as reservas vinculadas também serão removidas.
         </p>
       </div>
@@ -591,6 +613,7 @@
         id="btn-fechar-excluir-lab"
         class="btn-dialog-close"
         aria-label="Fechar janela de exclusão de laboratório"
+        data-i18n-aria-label="deleteLabCloseAria"
       >
         <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 6 6 18M6 6l12 12"></path>
@@ -599,18 +622,18 @@
     </div>
 
     <div class="reserve-dialog__body">
-      <dl class="modal-context modal-context--danger" aria-label="Laboratório selecionado para exclusão">
+      <dl class="modal-context modal-context--danger" aria-label="Laboratório selecionado para exclusão" data-i18n-aria-label="deleteLabContextAria">
         <div class="modal-context__item">
-          <dt class="modal-context__label">Laboratório</dt>
+          <dt class="modal-context__label" data-i18n="labelLab">Laboratório</dt>
           <dd id="delete-lab-nome" class="modal-context__value">—</dd>
         </div>
       </dl>
 
       <div class="reserve-dialog__actions">
-        <button type="button" id="btn-manter-lab" class="btn-secondary">
+        <button type="button" id="btn-manter-lab" class="btn-secondary" data-i18n="btnKeepLab">
           Manter Laboratório
         </button>
-        <button type="button" id="btn-confirmar-exclusao-lab" class="btn-danger">
+        <button type="button" id="btn-confirmar-exclusao-lab" class="btn-danger" data-i18n="btnConfirmDelete">
           Confirmar Exclusão
         </button>
       </div>
@@ -626,8 +649,8 @@
   >
     <div class="reserve-dialog__header reserve-dialog__header--danger">
       <div>
-        <h2 id="modal-cancelamento-titulo" class="reserve-dialog__title">Confirmar Cancelamento</h2>
-        <p id="modal-cancelamento-desc" class="reserve-dialog__subtitle">
+        <h2 id="modal-cancelamento-titulo" class="reserve-dialog__title" data-i18n="cancelModalTitle">Confirmar Cancelamento</h2>
+        <p id="modal-cancelamento-desc" class="reserve-dialog__subtitle" data-i18n="cancelModalDesc">
           Tem certeza de que deseja cancelar esta reserva? O horário voltará a ficar disponível.
         </p>
       </div>
@@ -636,6 +659,7 @@
         id="btn-fechar-cancelamento"
         class="btn-dialog-close"
         aria-label="Fechar janela de confirmação de cancelamento"
+        data-i18n-aria-label="cancelModalCloseAria"
       >
         <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 6 6 18M6 6l12 12"></path>
@@ -644,30 +668,30 @@
     </div>
 
     <div class="reserve-dialog__body">
-      <dl class="modal-context modal-context--danger" aria-label="Dados da reserva selecionada para cancelamento">
+      <dl class="modal-context modal-context--danger" aria-label="Dados da reserva selecionada para cancelamento" data-i18n-aria-label="cancelModalContextAria">
         <div class="modal-context__item">
-          <dt class="modal-context__label">Laboratório</dt>
+          <dt class="modal-context__label" data-i18n="labelLab">Laboratório</dt>
           <dd id="cancel-lab-nome" class="modal-context__value">—</dd>
         </div>
         <div class="modal-context__item">
-          <dt class="modal-context__label">Horário</dt>
+          <dt class="modal-context__label" data-i18n="labelTime">Horário</dt>
           <dd id="cancel-slot-horario" class="modal-context__value">—</dd>
         </div>
         <div class="modal-context__item">
-          <dt class="modal-context__label">Matéria / Disciplina</dt>
+          <dt class="modal-context__label" data-i18n="reserveFieldSubject">Matéria / Disciplina</dt>
           <dd id="cancel-slot-disciplina" class="modal-context__value">—</dd>
         </div>
         <div class="modal-context__item">
-          <dt class="modal-context__label">Professor Responsável</dt>
+          <dt class="modal-context__label" data-i18n="labelResponsibleProf">Professor Responsável</dt>
           <dd id="cancel-slot-professor" class="modal-context__value">—</dd>
         </div>
       </dl>
 
       <div class="reserve-dialog__actions">
-        <button type="button" id="btn-manter-reserva" class="btn-secondary">
+        <button type="button" id="btn-manter-reserva" class="btn-secondary" data-i18n="btnKeepReservation">
           Manter Reserva
         </button>
-        <button type="button" id="btn-confirmar-cancelamento" class="btn-danger">
+        <button type="button" id="btn-confirmar-cancelamento" class="btn-danger" data-i18n="btnConfirmCancellation">
           Confirmar Cancelamento
         </button>
       </div>
@@ -683,8 +707,8 @@
   >
     <div class="reserve-dialog__header">
       <div>
-        <h2 id="titulo-modal-novo-lab" class="reserve-dialog__title">Novo Laboratório</h2>
-        <p id="desc-modal-novo-lab" class="reserve-dialog__subtitle">
+        <h2 id="titulo-modal-novo-lab" class="reserve-dialog__title" data-i18n="newLabTitle">Novo Laboratório</h2>
+        <p id="desc-modal-novo-lab" class="reserve-dialog__subtitle" data-i18n="newLabDesc">
           Informe o nome do novo laboratório para adicioná-lo à agenda.
         </p>
       </div>
@@ -693,6 +717,7 @@
         id="btn-fechar-novo-lab"
         class="btn-dialog-close"
         aria-label="Fechar janela de novo laboratório"
+        data-i18n-aria-label="newLabCloseAria"
       >
         <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 6 6 18M6 6l12 12"></path>
@@ -704,7 +729,7 @@
       <form id="form-novo-lab" novalidate>
         <div class="form-group">
           <label for="input-nome-lab" class="form-label">
-            Nome do Laboratório <span class="form-required" aria-hidden="true">*</span>
+            <span data-i18n="newLabFieldName">Nome do Laboratório</span> <span class="form-required" aria-hidden="true">*</span>
           </label>
           <input
             type="text"
@@ -715,64 +740,20 @@
             aria-invalid="false"
             aria-describedby="erro-nome-lab"
             placeholder="Ex.: Laboratório 05 - Redes"
+            data-i18n-placeholder="newLabPlaceholderName"
           >
           <p id="erro-nome-lab" class="field-error" role="alert"></p>
         </div>
 
         <div class="reserve-dialog__actions">
-          <button type="button" id="btn-cancelar-novo-lab" class="btn-secondary">
+          <button type="button" id="btn-cancelar-novo-lab" class="btn-secondary" data-i18n="btnCancel">
             Cancelar
           </button>
-          <button type="submit" class="btn-primary">
+          <button type="submit" class="btn-primary" data-i18n="btnSaveLab">
             Salvar Laboratório
           </button>
         </div>
       </form>
-    </div>
-  </dialog>
-
-  <!-- Modal Acessível de Confirmação de Exclusão de Laboratório (Coordenador) -->
-  <dialog
-    id="modal-excluir-lab"
-    class="reserve-dialog"
-    aria-labelledby="titulo-modal-excluir-lab"
-    aria-describedby="desc-modal-excluir-lab"
-  >
-    <div class="reserve-dialog__header reserve-dialog__header--danger">
-      <div>
-        <h2 id="titulo-modal-excluir-lab" class="reserve-dialog__title">Excluir Laboratório</h2>
-        <p id="desc-modal-excluir-lab" class="reserve-dialog__subtitle">
-          Tem certeza de que deseja excluir este laboratório? Todas as reservas vinculadas também serão removidas.
-        </p>
-      </div>
-      <button
-        type="button"
-        id="btn-fechar-excluir-lab"
-        class="btn-dialog-close"
-        aria-label="Fechar janela de exclusão de laboratório"
-      >
-        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 6 6 18M6 6l12 12"></path>
-        </svg>
-      </button>
-    </div>
-
-    <div class="reserve-dialog__body">
-      <dl class="modal-context modal-context--danger" aria-label="Laboratório selecionado para exclusão">
-        <div class="modal-context__item">
-          <dt class="modal-context__label">Laboratório</dt>
-          <dd id="delete-lab-nome" class="modal-context__value">—</dd>
-        </div>
-      </dl>
-
-      <div class="reserve-dialog__actions">
-        <button type="button" id="btn-manter-lab" class="btn-secondary">
-          Manter Laboratório
-        </button>
-        <button type="button" id="btn-confirmar-exclusao-lab" class="btn-danger">
-          Confirmar Exclusão
-        </button>
-      </div>
     </div>
   </dialog>
 
@@ -782,7 +763,7 @@
   <!-- Rodapé -->
   <footer class="site-footer">
     <div class="container site-footer__inner">
-      <p class="footer-info">IFPI — Campus Angical • Agenda diária de ocupação dos laboratórios (07:00 às 22:00).</p>
+      <p class="footer-info" data-i18n="footerInfo">IFPI — Campus Angical • Agenda diária de ocupação dos laboratórios (07:00 às 22:00).</p>
     </div>
   </footer>
 

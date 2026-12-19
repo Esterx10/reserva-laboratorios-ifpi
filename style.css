@@ -2007,29 +2007,28 @@ html.high-contrast .btn-print-schedule {
    ========================================================= */
 .login-screen {
   min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2.5rem 1.25rem;
-  background-color: #f3f5f3;
-  background-image:
-    radial-gradient(circle at 15% 18%, rgba(22, 101, 52, 0.06), transparent 45%),
-    radial-gradient(circle at 85% 85%, rgba(16, 59, 44, 0.05), transparent 40%);
+  align-items: stretch;
+  justify-content: stretch;
+  background-color: #ffffff;
+  overflow-x: hidden;
 }
 
 .login-shell {
   width: 100%;
-  max-width: 980px;
-  min-height: 600px;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
   display: grid;
   grid-template-columns: 1fr 1.08fr;
   background-color: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 24px;
+  border: none;
+  border-radius: 0;
   overflow: hidden;
-  box-shadow:
-    0 24px 60px -18px rgba(15, 38, 25, 0.16),
-    0 4px 16px -4px rgba(15, 23, 42, 0.05);
+  box-shadow: none;
 }
 
 /* Lado Esquerdo: Foto real de laboratório com overlay verde institucional profundo */
@@ -2346,6 +2345,7 @@ html.high-contrast .login-screen {
 }
 
 html.high-contrast .login-shell {
+  box-sizing: border-box;
   background-color: #000000;
   border: 2px solid #ffffff;
   box-shadow: none;
@@ -2826,17 +2826,20 @@ body:not(.not-logged) .login-screen {
 /* Responsivo para celular (empilha em 1 coluna) */
 @media (max-width: 780px) {
   .login-screen {
-    padding: 1.25rem 1rem;
+    padding: 0;
+    margin: 0;
   }
 
   .login-shell {
+    width: 100%;
+    max-width: none;
     grid-template-columns: 1fr;
-    min-height: auto;
-    border-radius: 20px;
+    min-height: 100vh;
+    border-radius: 0;
   }
 
   .login-hero {
-    padding: 2rem 1.5rem;
+    padding: 2rem 1.25rem;
     gap: 1.5rem;
   }
 
@@ -2845,11 +2848,73 @@ body:not(.not-logged) .login-screen {
   }
 
   .login-panel {
-    padding: 2rem 1.5rem;
+    padding: 2rem 1.25rem;
   }
 
   html.high-contrast .login-hero {
     border-right: none;
     border-bottom: 2px solid #ffffff;
   }
+}
+
+/* Estado vazio quando não há laboratórios cadastrados */
+.empty-labs-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 2.75rem 1.5rem;
+  margin: 0.5rem 0;
+  background-color: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: 16px;
+}
+
+.empty-labs-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background-color: var(--ifpi-green-soft);
+  color: var(--accent-primary);
+}
+
+.empty-labs-state__title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.empty-labs-state__desc {
+  margin: 0;
+  max-width: 440px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.empty-labs-state__btn {
+  margin-top: 0.35rem;
+  min-height: 44px;
+}
+
+html.high-contrast .empty-labs-state {
+  background-color: #000000;
+  border: 2px dashed #ffffff;
+}
+
+html.high-contrast .empty-labs-state__icon {
+  background-color: #000000;
+  border: 2px solid #ffff00;
+  color: #ffff00;
+}
+
+html.high-contrast .empty-labs-state__title,
+html.high-contrast .empty-labs-state__desc {
+  color: #ffffff;
 }
