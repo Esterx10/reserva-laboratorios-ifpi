@@ -288,7 +288,7 @@ app.post("/api/laboratorios", async (req, res) => {
       campus
     });
   } catch (err) {
-    if (err.code === "ER_DUP_ENTRY" || err.errno === 1062) {
+    if (err.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ error: "Já existe um laboratório com esse código." });
     }
     console.error("Erro ao criar laboratório:", err);
