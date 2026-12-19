@@ -136,11 +136,9 @@
     tabAuthLogin: document.getElementById("tab-auth-login"),
     tabAuthRegister: document.getElementById("tab-auth-register"),
     authFieldNome: document.getElementById("auth-field-nome"),
-    authFieldPerfil: document.getElementById("auth-field-perfil"),
     inputAuthNome: document.getElementById("input-auth-nome"),
     inputAuthEmail: document.getElementById("input-auth-email"),
     inputAuthSenha: document.getElementById("input-auth-senha"),
-    inputAuthPerfil: document.getElementById("input-auth-perfil"),
     errorAuth: document.getElementById("erro-auth"),
     btnSubmitAuth: document.getElementById("btn-submit-auth")
   };
@@ -1541,7 +1539,6 @@
       if (dom.tabAuthLogin) dom.tabAuthLogin.setAttribute("aria-selected", String(!isRegister));
       if (dom.tabAuthRegister) dom.tabAuthRegister.setAttribute("aria-selected", String(isRegister));
       if (dom.authFieldNome) dom.authFieldNome.hidden = !isRegister;
-      if (dom.authFieldPerfil) dom.authFieldPerfil.hidden = !isRegister;
       if (dom.btnSubmitAuth) dom.btnSubmitAuth.textContent = isRegister ? "Cadastrar" : "Entrar";
       if (dom.errorAuth) dom.errorAuth.textContent = "";
     }
@@ -1555,7 +1552,6 @@
         const email = dom.inputAuthEmail.value.trim();
         const senha = dom.inputAuthSenha.value;
         const nome = dom.inputAuthNome ? dom.inputAuthNome.value.trim() : "";
-        const perfil = dom.inputAuthPerfil ? dom.inputAuthPerfil.value : "professor";
 
         if (!email || !senha || (authMode === "register" && !nome)) {
           dom.errorAuth.textContent = "Preencha todos os campos obrigatórios.";
@@ -1564,7 +1560,7 @@
 
         const endpoint = authMode === "register" ? "/cadastro" : "/login";
         const body = authMode === "register"
-          ? { nome: nome, email: email, senha: senha, perfil: perfil }
+          ? { nome: nome, email: email, senha: senha }
           : { email: email, senha: senha };
 
         try {
