@@ -8,6 +8,8 @@
   const STORAGE_KEYS = {
     profile: "lab_active_profile_v1",
     user: "lab_logged_user_v1",
+    profilePrefs: "lab_profile_prefs_v1",
+    language: "lab_lang_v1",
     fontScale: "lab_a11y_font_scale_v1",
     highContrast: "lab_a11y_high_contrast_v1"
   };
@@ -66,6 +68,8 @@
   let activeProfile = "professor";
   let currentUser = null;
   let activeStatusFilter = "todos";
+  let activeShiftFilter = "manha";
+  let currentLang = "pt-BR";
   let selectedDate = getTodayDateString();
   let currentFontScale = FONT_LIMITS.defaultScale;
   let isHighContrast = false;
@@ -140,6 +144,26 @@
     btnFontIncrease: document.getElementById("btn-font-increase"),
     fontScaleIndicator: document.getElementById("font-scale-indicator"),
     btnHighContrast: document.getElementById("btn-high-contrast"),
+    labelThemeBtn: document.getElementById("label-theme-btn"),
+    btnLangPt: document.getElementById("btn-lang-pt"),
+    btnLangEn: document.getElementById("btn-lang-en"),
+    btnProfileMenu: document.getElementById("btn-profile-menu"),
+    profilePopover: document.getElementById("profile-popover"),
+    headerAvatar: document.getElementById("header-avatar"),
+    popoverAvatar: document.getElementById("popover-avatar"),
+    profileDisplayName: document.getElementById("profile-display-name"),
+    profileDisplayEmail: document.getElementById("profile-display-email"),
+    profileDisplayRole: document.getElementById("profile-display-role"),
+    inputProfilePhoto: document.getElementById("input-profile-photo"),
+    btnRemovePhoto: document.getElementById("btn-remove-photo"),
+    formProfileName: document.getElementById("form-profile-name"),
+    inputProfileName: document.getElementById("input-profile-name"),
+    labelChangePhoto: document.getElementById("label-change-photo"),
+    labelProfileName: document.getElementById("label-profile-name"),
+    btnSaveProfileName: document.getElementById("btn-save-profile-name"),
+    labelBtnLogout: document.getElementById("label-btn-logout"),
+    shiftTablist: document.getElementById("shift-tablist"),
+    shiftTabButtons: document.querySelectorAll("[data-shift-tab]"),
     statusFilterButtons: document.querySelectorAll("[data-status-filter]"),
     userBadge: document.getElementById("user-badge"),
     btnSair: document.getElementById("btn-sair"),
@@ -949,7 +973,12 @@
 
     dom.scheduleShifts.innerHTML = "";
 
-    SHIFTS.forEach(function (shift) {
+    const visibleShifts = SHIFTS.filter(function (shift) {
+      return shift.id === activeShiftFilter;
+    });
+    const shiftsToRender = visibleShifts.length > 0 ? visibleShifts : [SHIFTS[0]];
+
+    shiftsToRender.forEach(function (shift) {
       const shiftSection = document.createElement("section");
       const headingId = "turno-" + shift.id;
       shiftSection.className = "shift-group";
@@ -966,7 +995,7 @@
       const shiftTitle = document.createElement("h3");
       shiftTitle.id = headingId;
       shiftTitle.className = "shift-group__title";
-      shiftTitle.textContent = shift.title;
+      shiftTitle.textContent = getShiftTitleText(shift);
 
       shiftHeader.appendChild(shiftIcon);
       shiftHeader.appendChild(shiftTitle);
@@ -1004,7 +1033,10 @@
       } else {
         const emptyMsg = document.createElement("p");
         emptyMsg.className = "empty-filter-state";
-        emptyMsg.textContent = "Nenhum horário neste turno corresponde ao filtro selecionado.";
+        emptyMsg.textContent =
+          currentLang === "en"
+            ? "No slots in this shift match the selected filter."
+            : "Nenhum horário neste turno corresponde ao filtro selecionado.";
         shiftSection.appendChild(emptyMsg);
       }
       dom.scheduleShifts.appendChild(shiftSection);
@@ -1418,6 +1450,276 @@
     }
   }
 
+  function getShiftTitleText(shift) {
+    if (currentLang === "en") {
+      if (shift.id === "manha") return "Morning Shift (07:00 to 12:20)";
+      if (shift.id === "tarde") return "Afternoon Shift (13:00 to 17:20)";
+      return "Evening Shift (18:00 to 22:00)";
+    }
+    return shift.title;
+  }
+
+  function selectShift(shiftId, moveFocus) {
+    if (!shiftId || activeShiftFilter === shiftId) return;
+    activeShiftFilter = shiftId;
+    dom.shiftTabButtons.forEach(function (btn) {
+      const isSelected = btn.dataset.shiftTab === activeShiftFilter;
+      btn.setAttribute("aria-selected", String(isSelected));
+      btn.setAttribute("tabindex", isSelected ? "0" : "-1");
+      if (isSelected && moveFocus) {
+        btn.focus();
+      }
+    });
+
+    const summary = renderSchedule();
+    const activeShift = SHIFTS.find(function (s) {
+      return s.id === activeShiftFilter;
+    });
+    const shiftName = activeShift ? getShiftTitleText(activeShift) : activeShiftFilter;
+    announce(
+      (currentLang === "en" ? "Showing " : "Exibindo ") +
+        shiftName +
+        ". " +
+        formatLabSummaryAnnouncement(summary)
+    );
+  }
+
+  function getUserInitials(name) {
+    const parts = String(name || "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (parts.length === 0) return "IF";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function readAllProfilePrefs() {
+    try {
+      const raw = readStorage(STORAGE_KEYS.profilePrefs);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_err) {
+      return {};
+    }
+  }
+
+  function getUserPrefsKey(user) {
+    if (!user) return "";
+    return String(user.email || user.id || user.nome || "default").toLowerCase();
+  }
+
+  function loadUserProfilePrefs(user) {
+    const key = getUserPrefsKey(user);
+    if (!key) return {};
+    const all = readAllProfilePrefs();
+    return all[key] || {};
+  }
+
+  function saveUserProfilePrefs(user, patch) {
+    const key = getUserPrefsKey(user);
+    if (!key) return;
+    const all = readAllProfilePrefs();
+    const current = all[key] || {};
+    all[key] = Object.assign({}, current, patch);
+    writeStorage(STORAGE_KEYS.profilePrefs, JSON.stringify(all));
+  }
+
+  function renderAvatarElement(container, name, avatarDataUrl) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (avatarDataUrl) {
+      const img = document.createElement("img");
+      img.src = avatarDataUrl;
+      img.alt = "";
+      container.appendChild(img);
+    } else {
+      container.textContent = getUserInitials(name);
+    }
+  }
+
+  function syncUserProfileUI() {
+    if (!currentUser) return;
+    const prefs = loadUserProfilePrefs(currentUser);
+    const displayName = prefs.nome || currentUser.nome || "Usuário";
+    const avatarUrl = prefs.avatar || "";
+    const isCoord = currentUser.perfil === "coordenador";
+    const roleLabel =
+      currentLang === "en"
+        ? isCoord
+          ? "Coordinator"
+          : "Professor"
+        : isCoord
+          ? "Coordenador"
+          : "Professor";
+
+    currentUser.nome = displayName;
+
+    if (dom.userBadge) {
+      dom.userBadge.textContent = displayName;
+    }
+    if (dom.profileDisplayName) {
+      dom.profileDisplayName.textContent = displayName;
+    }
+    if (dom.profileDisplayEmail) {
+      dom.profileDisplayEmail.textContent = currentUser.email || "—";
+    }
+    if (dom.profileDisplayRole) {
+      dom.profileDisplayRole.textContent = roleLabel;
+    }
+    if (dom.inputProfileName) {
+      dom.inputProfileName.value = displayName;
+    }
+    if (dom.btnRemovePhoto) {
+      dom.btnRemovePhoto.hidden = !avatarUrl;
+    }
+
+    renderAvatarElement(dom.headerAvatar, displayName, avatarUrl);
+    renderAvatarElement(dom.popoverAvatar, displayName, avatarUrl);
+  }
+
+  function isProfilePopoverOpen() {
+    return Boolean(dom.profilePopover && !dom.profilePopover.hidden);
+  }
+
+  function openProfilePopover() {
+    if (!dom.profilePopover || !dom.btnProfileMenu) return;
+    syncUserProfileUI();
+    dom.profilePopover.hidden = false;
+    dom.btnProfileMenu.setAttribute("aria-expanded", "true");
+    if (dom.inputProfileName) {
+      dom.inputProfileName.focus();
+    }
+  }
+
+  function closeProfilePopover(restoreFocus) {
+    if (!dom.profilePopover || !dom.btnProfileMenu) return;
+    if (dom.profilePopover.hidden) return;
+    dom.profilePopover.hidden = true;
+    dom.btnProfileMenu.setAttribute("aria-expanded", "false");
+    if (restoreFocus) {
+      dom.btnProfileMenu.focus();
+    }
+  }
+
+  function resizeAvatarFile(file) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onerror = function () {
+        reject(new Error("Falha ao ler arquivo."));
+      };
+      reader.onload = function () {
+        const img = new Image();
+        img.onerror = function () {
+          reject(new Error("Arquivo de imagem inválido."));
+        };
+        img.onload = function () {
+          const maxSize = 160;
+          const canvas = document.createElement("canvas");
+          canvas.width = maxSize;
+          canvas.height = maxSize;
+          const ctx = canvas.getContext("2d");
+          const size = Math.min(img.width, img.height);
+          const sx = (img.width - size) / 2;
+          const sy = (img.height - size) / 2;
+          ctx.drawImage(img, sx, sy, size, size, 0, 0, maxSize, maxSize);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function applyLanguage(lang, shouldAnnounce, shouldRender) {
+    currentLang = lang === "en" ? "en" : "pt-BR";
+    dom.html.lang = currentLang;
+    writeStorage(STORAGE_KEYS.language, currentLang);
+
+    if (dom.btnLangPt) dom.btnLangPt.setAttribute("aria-pressed", String(currentLang === "pt-BR"));
+    if (dom.btnLangEn) dom.btnLangEn.setAttribute("aria-pressed", String(currentLang === "en"));
+
+    const isEn = currentLang === "en";
+    const subtitle = document.querySelector(".site-header .site-subtitle");
+    if (subtitle) {
+      subtitle.textContent = isEn
+        ? "Daily lab schedule lookup and booking (07:00 to 22:00)"
+        : "Consulta e agendamento diário dos laboratórios (07:00 às 22:00)";
+    }
+    const selHeading = document.getElementById("titulo-seletor");
+    if (selHeading) {
+      selHeading.textContent = isEn
+        ? "Select a laboratory to view its schedule"
+        : "Selecione o laboratório para consultar a agenda";
+    }
+    if (dom.labelThemeBtn) {
+      dom.labelThemeBtn.textContent = isEn ? "High Contrast" : "Alto Contraste";
+    }
+    if (dom.labelChangePhoto) {
+      dom.labelChangePhoto.textContent = isEn ? "Change photo" : "Alterar foto";
+    }
+    if (dom.btnRemovePhoto) {
+      dom.btnRemovePhoto.textContent = isEn ? "Remove photo" : "Remover foto";
+    }
+    if (dom.labelProfileName) {
+      dom.labelProfileName.textContent = isEn ? "Display name" : "Alterar nome";
+    }
+    if (dom.btnSaveProfileName) {
+      dom.btnSaveProfileName.textContent = isEn ? "Save" : "Salvar";
+    }
+    if (dom.labelBtnLogout) {
+      dom.labelBtnLogout.textContent = isEn ? "Sign out" : "Sair";
+    }
+    if (dom.btnPrevDay) {
+      dom.btnPrevDay.textContent = isEn ? "< Previous day" : "< Dia anterior";
+    }
+    if (dom.btnToday) {
+      dom.btnToday.textContent = isEn ? "Today" : "Hoje";
+    }
+    if (dom.btnNextDay) {
+      dom.btnNextDay.textContent = isEn ? "Next day >" : "Próximo dia >";
+    }
+    const dateLabel = document.querySelector(".week-date-picker__label");
+    if (dateLabel) {
+      dateLabel.textContent = isEn ? "Other date:" : "Outra data:";
+    }
+
+    const shiftLabels = {
+      manha: isEn ? "Morning" : "Manhã",
+      tarde: isEn ? "Afternoon" : "Tarde",
+      noite: isEn ? "Evening" : "Noite"
+    };
+    dom.shiftTabButtons.forEach(function (btn) {
+      const lbl = btn.querySelector(".shift-tab__label");
+      if (lbl && shiftLabels[btn.dataset.shiftTab]) {
+        lbl.textContent = shiftLabels[btn.dataset.shiftTab];
+      }
+    });
+
+    const filterLabels = {
+      todos: isEn ? "All" : "Todos",
+      "Disponível": isEn ? "Available" : "Disponíveis",
+      "Pendente de Autorização": isEn ? "Pending" : "Pendentes",
+      "Reservado": isEn ? "Reserved" : "Reservados"
+    };
+    dom.statusFilterButtons.forEach(function (btn) {
+      const countSpan = btn.querySelector(".filter-count");
+      const labelText = filterLabels[btn.dataset.statusFilter];
+      if (labelText && countSpan) {
+        btn.innerHTML = "";
+        btn.appendChild(document.createTextNode(labelText + " "));
+        btn.appendChild(countSpan);
+      }
+    });
+
+    syncUserProfileUI();
+    if (shouldRender && labsData.length > 0) {
+      renderSchedule();
+    }
+    if (shouldAnnounce) {
+      announce(isEn ? "Language changed to English." : "Idioma alterado para Português.");
+    }
+  }
+
   function applyProfile(profile, shouldRender) {
     activeProfile = profile === "coordenador" ? "coordenador" : "professor";
     const isCoordinator = activeProfile === "coordenador";
@@ -1436,16 +1738,18 @@
   }
 
   function showAppForUser(user) {
-    currentUser = user || null;
+    const prefs = loadUserProfilePrefs(user);
+    currentUser = Object.assign({}, user || {}, {
+      nome: prefs.nome || (user && user.nome) || "Usuário"
+    });
     document.body.classList.remove("not-logged");
-    applyProfile(user.perfil, true);
-    if (dom.userBadge) {
-      const cargo = user.perfil === "coordenador" ? "Coordenador" : "Professor";
-      dom.userBadge.textContent = user.nome + " • " + cargo;
-    }
+    closeProfilePopover(false);
+    applyProfile(currentUser.perfil, true);
+    syncUserProfileUI();
   }
 
   function showLoginScreen() {
+    closeProfilePopover(false);
     currentUser = null;
     document.body.classList.add("not-logged");
     if (dom.errorAuth) dom.errorAuth.textContent = "";
@@ -1495,12 +1799,114 @@
     else applyFontScale(FONT_LIMITS.defaultScale, false);
 
     applyHighContrast(readStorage(STORAGE_KEYS.highContrast) === "true", false);
+    applyLanguage(readStorage(STORAGE_KEYS.language) || "pt-BR", false, false);
 
     dom.btnFontIncrease.addEventListener("click", handleFontIncrease);
     dom.btnFontDecrease.addEventListener("click", handleFontDecrease);
     dom.btnHighContrast.addEventListener("click", function () {
       applyHighContrast(!isHighContrast, true);
     });
+
+    if (dom.btnLangPt) {
+      dom.btnLangPt.addEventListener("click", function () {
+        if (currentLang !== "pt-BR") applyLanguage("pt-BR", true, true);
+      });
+    }
+    if (dom.btnLangEn) {
+      dom.btnLangEn.addEventListener("click", function () {
+        if (currentLang !== "en") applyLanguage("en", true, true);
+      });
+    }
+
+    if (dom.btnProfileMenu && dom.profilePopover) {
+      dom.btnProfileMenu.addEventListener("click", function (event) {
+        event.stopPropagation();
+        if (isProfilePopoverOpen()) {
+          closeProfilePopover(false);
+        } else {
+          openProfilePopover();
+        }
+      });
+
+      document.addEventListener("click", function (event) {
+        if (
+          isProfilePopoverOpen() &&
+          !dom.profilePopover.contains(event.target) &&
+          !dom.btnProfileMenu.contains(event.target)
+        ) {
+          closeProfilePopover(false);
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && isProfilePopoverOpen()) {
+          event.preventDefault();
+          closeProfilePopover(true);
+        }
+      });
+    }
+
+    if (dom.formProfileName) {
+      dom.formProfileName.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!currentUser || !dom.inputProfileName) return;
+        const newName = dom.inputProfileName.value.trim();
+        if (!newName) {
+          dom.inputProfileName.focus();
+          return;
+        }
+        saveUserProfilePrefs(currentUser, { nome: newName });
+        currentUser.nome = newName;
+        writeStorage(STORAGE_KEYS.user, JSON.stringify(currentUser));
+        syncUserProfileUI();
+        renderSchedule();
+        showToast(
+          currentLang === "en"
+            ? "Profile name updated to " + newName + "."
+            : "Nome atualizado para " + newName + "."
+        );
+      });
+    }
+
+    if (dom.inputProfilePhoto) {
+      dom.inputProfilePhoto.addEventListener("change", async function () {
+        if (!currentUser || !dom.inputProfilePhoto.files || !dom.inputProfilePhoto.files[0]) return;
+        const file = dom.inputProfilePhoto.files[0];
+        try {
+          const dataUrl = await resizeAvatarFile(file);
+          saveUserProfilePrefs(currentUser, { avatar: dataUrl });
+          syncUserProfileUI();
+          showToast(
+            currentLang === "en"
+              ? "Profile photo updated."
+              : "Foto de perfil atualizada."
+          );
+        } catch (_err) {
+          showToast(
+            currentLang === "en"
+              ? "Could not load the selected image."
+              : "Não foi possível carregar a imagem selecionada.",
+            "neutral"
+          );
+        } finally {
+          dom.inputProfilePhoto.value = "";
+        }
+      });
+    }
+
+    if (dom.btnRemovePhoto) {
+      dom.btnRemovePhoto.addEventListener("click", function () {
+        if (!currentUser) return;
+        saveUserProfilePrefs(currentUser, { avatar: "" });
+        syncUserProfileUI();
+        showToast(
+          currentLang === "en"
+            ? "Profile photo removed."
+            : "Foto de perfil removida.",
+          "neutral"
+        );
+      });
+    }
 
     if (dom.btnPrintSchedule) {
       dom.btnPrintSchedule.addEventListener("click", function () {
@@ -1764,6 +2170,31 @@
         }
       });
     }
+
+    dom.shiftTabButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        selectShift(btn.dataset.shiftTab, false);
+      });
+      btn.addEventListener("keydown", function (event) {
+        const tabs = Array.from(dom.shiftTabButtons);
+        const currentIdx = tabs.indexOf(event.currentTarget);
+        if (currentIdx === -1) return;
+        let nextIdx = null;
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+          nextIdx = (currentIdx + 1) % tabs.length;
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+          nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
+        } else if (event.key === "Home") {
+          nextIdx = 0;
+        } else if (event.key === "End") {
+          nextIdx = tabs.length - 1;
+        }
+        if (nextIdx !== null) {
+          event.preventDefault();
+          selectShift(tabs[nextIdx].dataset.shiftTab, true);
+        }
+      });
+    });
 
     dom.statusFilterButtons.forEach(function (btn) {
       btn.addEventListener("click", function () {

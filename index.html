@@ -147,12 +147,8 @@
       </div>
 
       <div class="header-actions">
-        <div class="user-session">
-          <span id="user-badge" class="user-badge">—</span>
-          <button type="button" id="btn-sair" class="btn-logout">Sair</button>
-        </div>
-
-        <div class="a11y-controls" role="region" aria-label="Ferramentas de acessibilidade">
+        <!-- 1. Acessibilidade -->
+        <div class="a11y-controls header-pill-group" role="group" aria-label="Acessibilidade: tamanho da fonte">
           <button
             type="button"
             id="btn-font-decrease"
@@ -174,18 +170,110 @@
           >
             <span aria-hidden="true">A+</span>
           </button>
+        </div>
 
+        <!-- 2. Perfil (Dropdown / Popover) -->
+        <div class="profile-menu-wrap">
+          <button
+            type="button"
+            id="btn-profile-menu"
+            class="profile-trigger"
+            aria-expanded="false"
+            aria-haspopup="dialog"
+            aria-controls="profile-popover"
+          >
+            <span id="header-avatar" class="avatar-circle avatar-circle--sm" aria-hidden="true"></span>
+            <span id="user-badge" class="profile-trigger__name">Perfil</span>
+            <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <div
+            id="profile-popover"
+            class="profile-popover"
+            role="dialog"
+            aria-label="Menu do perfil do usuário"
+            hidden
+          >
+            <div class="profile-popover__header">
+              <div id="popover-avatar" class="avatar-circle avatar-circle--lg" aria-hidden="true"></div>
+              <div class="profile-popover__identity">
+                <p id="profile-display-name" class="profile-popover__name">—</p>
+                <p id="profile-display-email" class="profile-popover__email">—</p>
+                <span id="profile-display-role" class="profile-popover__role">—</span>
+              </div>
+            </div>
+
+            <div class="profile-popover__photo-actions">
+              <label for="input-profile-photo" class="profile-photo-btn">
+                <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span id="label-change-photo">Alterar foto</span>
+              </label>
+              <input type="file" id="input-profile-photo" accept="image/*" class="sr-only">
+              <button type="button" id="btn-remove-photo" class="profile-photo-remove" hidden>
+                Remover foto
+              </button>
+            </div>
+
+            <form id="form-profile-name" class="profile-popover__form" novalidate>
+              <label for="input-profile-name" id="label-profile-name" class="profile-popover__label">
+                Alterar nome
+              </label>
+              <div class="profile-popover__name-row">
+                <input
+                  type="text"
+                  id="input-profile-name"
+                  class="profile-popover__input"
+                  maxlength="80"
+                  placeholder="Seu nome"
+                >
+                <button type="submit" id="btn-save-profile-name" class="profile-popover__save">
+                  Salvar
+                </button>
+              </div>
+            </form>
+
+            <div class="profile-popover__footer">
+              <button type="button" id="btn-sair" class="btn-logout-popover">
+                <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span id="label-btn-logout">Sair</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Idioma -->
+        <div class="header-pill-group lang-controls" role="group" aria-label="Selecionar idioma">
+          <button type="button" id="btn-lang-pt" class="a11y-btn" data-lang="pt-BR" aria-pressed="true" aria-label="Idioma Português">
+            PT
+          </button>
+          <button type="button" id="btn-lang-en" class="a11y-btn" data-lang="en" aria-pressed="false" aria-label="Language English">
+            EN
+          </button>
+        </div>
+
+        <!-- 4. Tema -->
+        <div class="header-pill-group theme-controls" role="group" aria-label="Tema visual">
           <button
             type="button"
             id="btn-high-contrast"
             class="a11y-btn"
             aria-pressed="false"
+            aria-label="Alternar tema de alto contraste"
           >
             <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9"></circle>
               <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"></path>
             </svg>
-            <span>Alto Contraste</span>
+            <span id="label-theme-btn">Alto Contraste</span>
           </button>
         </div>
       </div>
@@ -315,6 +403,35 @@
                 aria-label="Escolher outra data no calendário"
               >
             </div>
+          </div>
+        </div>
+
+        <!-- Filtro por Turno (Manhã / Tarde / Noite) -->
+        <div class="shift-tabs-bar" role="region" aria-label="Filtrar por turno">
+          <div id="shift-tablist" class="shift-tabs" role="tablist" aria-label="Turnos do dia">
+            <button type="button" class="shift-tab" role="tab" id="tab-shift-manha" data-shift-tab="manha" aria-selected="true" tabindex="0">
+              <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+              </svg>
+              <span class="shift-tab__label">Manhã</span>
+              <span class="shift-tab__hours">07:00 – 12:20</span>
+            </button>
+            <button type="button" class="shift-tab" role="tab" id="tab-shift-tarde" data-shift-tab="tarde" aria-selected="false" tabindex="-1">
+              <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+              <span class="shift-tab__label">Tarde</span>
+              <span class="shift-tab__hours">13:00 – 17:20</span>
+            </button>
+            <button type="button" class="shift-tab" role="tab" id="tab-shift-noite" data-shift-tab="noite" aria-selected="false" tabindex="-1">
+              <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <span class="shift-tab__label">Noite</span>
+              <span class="shift-tab__hours">18:00 – 22:00</span>
+            </button>
           </div>
         </div>
 
