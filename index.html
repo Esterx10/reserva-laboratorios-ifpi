@@ -243,6 +243,57 @@
               </div>
             </form>
 
+            <form id="form-profile-password" class="profile-popover__form" novalidate>
+              <p class="profile-popover__section-title" data-i18n="profilePasswordSectionTitle">
+                Alterar senha
+              </p>
+              <div class="profile-popover__password-fields">
+                <div>
+                  <label for="input-current-password" class="profile-popover__label" data-i18n="profileCurrentPasswordLabel">
+                    Senha atual
+                  </label>
+                  <input
+                    type="password"
+                    id="input-current-password"
+                    class="profile-popover__input profile-popover__input--full"
+                    autocomplete="current-password"
+                    placeholder="Digite sua senha atual"
+                    data-i18n-placeholder="profileCurrentPasswordPlaceholder"
+                  >
+                </div>
+                <div>
+                  <label for="input-new-password" class="profile-popover__label" data-i18n="profileNewPasswordLabel">
+                    Nova senha
+                  </label>
+                  <input
+                    type="password"
+                    id="input-new-password"
+                    class="profile-popover__input profile-popover__input--full"
+                    autocomplete="new-password"
+                    placeholder="Mínimo de 6 caracteres"
+                    data-i18n-placeholder="profileNewPasswordPlaceholder"
+                  >
+                </div>
+                <div>
+                  <label for="input-confirm-password" class="profile-popover__label" data-i18n="profileConfirmPasswordLabel">
+                    Confirmar nova senha
+                  </label>
+                  <input
+                    type="password"
+                    id="input-confirm-password"
+                    class="profile-popover__input profile-popover__input--full"
+                    autocomplete="new-password"
+                    placeholder="Repita a nova senha"
+                    data-i18n-placeholder="profileConfirmPasswordPlaceholder"
+                  >
+                </div>
+              </div>
+              <p id="profile-password-feedback" class="profile-popover__feedback" role="alert" hidden></p>
+              <button type="submit" id="btn-save-password" class="profile-popover__save profile-popover__save--full" data-i18n="profileSavePassword">
+                Salvar nova senha
+              </button>
+            </form>
+
             <div class="profile-popover__footer">
               <button type="button" id="btn-sair" class="btn-logout-popover">
                 <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

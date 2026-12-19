@@ -1051,6 +1051,71 @@ app.put("/api/auth/perfil", async (req, res) => {
   }
 });
 
+// PUT /api/auth/senha - Altera a senha do usuário autenticado validando a senha atual via scrypt
+app.put("/api/auth/senha", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const rawId = body.id !== undefined ? body.id : req.headers["x-user-id"];
+    const rawEmail = body.email !== undefined ? body.email : req.headers["x-user-email"];
+    const userId = Number(rawId);
+    const userEmail = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+    const senhaAtual = typeof body.senhaAtual === "string" ? body.senhaAtual : "";
+    const novaSenha = typeof body.novaSenha === "string" ? body.novaSenha : "";
+
+    if ((!Number.isInteger(userId) || userId <= 0) && !userEmail) {
+      return res.status(400).json({ error: "Usuário autenticado não identificado." });
+    }
+
+    if (!senhaAtual || !novaSenha) {
+      return res.status(400).json({
+        error: "Informe a senha atual e a nova senha."
+      });
+    }
+
+    if (novaSenha.length < 6) {
+      return res.status(400).json({
+        error: "A nova senha deve ter pelo menos 6 caracteres."
+      });
+    }
+
+    let rows = [];
+    if (Number.isInteger(userId) && userId > 0) {
+      const [foundById] = await pool.query(
+        "SELECT id, senha FROM usuarios WHERE id = ? LIMIT 1",
+        [userId]
+      );
+      rows = foundById;
+    }
+    if (rows.length === 0 && userEmail) {
+      const [foundByEmail] = await pool.query(
+        "SELECT id, senha FROM usuarios WHERE LOWER(email) = ? LIMIT 1",
+        [userEmail]
+      );
+      rows = foundByEmail;
+    }
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Usuário não encontrado." });
+    }
+
+    const usuario = rows[0];
+    if (!verifyPassword(senhaAtual, usuario.senha)) {
+      return res.status(401).json({ error: "A senha atual está incorreta." });
+    }
+
+    const novaSenhaHash = hashPassword(novaSenha);
+    await pool.query("UPDATE usuarios SET senha = ? WHERE id = ?", [
+      novaSenhaHash,
+      usuario.id
+    ]);
+
+    return res.json({ message: "Senha alterada com sucesso." });
+  } catch (error) {
+    console.error("Erro ao alterar senha:", error);
+    return res.status(500).json({ error: "Erro interno ao alterar senha." });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Servidor da API rodando em http://localhost:${PORT}`);
 });

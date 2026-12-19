@@ -2574,6 +2574,8 @@ html.high-contrast .login-submit {
   right: 0;
   z-index: 950;
   width: min(21rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 5rem);
+  overflow-y: auto;
   padding: 1rem;
   color: var(--text-primary);
   background-color: var(--bg-surface);
@@ -2727,6 +2729,67 @@ html.high-contrast .login-submit {
 
 .profile-popover__save:hover {
   background-color: var(--accent-primary-hover);
+}
+
+.profile-popover__section-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.profile-popover__password-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.profile-popover__input--full {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.profile-popover__save--full {
+  width: 100%;
+  margin-top: 0.65rem;
+  min-height: 2.5rem;
+}
+
+.profile-popover__feedback {
+  margin: 0.55rem 0 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.profile-popover__feedback--error {
+  color: var(--status-res-text);
+  background-color: var(--status-res-tint);
+  border: 1px solid var(--status-res-border);
+}
+
+.profile-popover__feedback--success {
+  color: var(--status-avail-text);
+  background-color: var(--status-avail-tint);
+  border: 1px solid var(--status-avail-border);
+}
+
+html.high-contrast .profile-popover__section-title {
+  color: #ffffff;
+}
+
+html.high-contrast .profile-popover__feedback--error {
+  background-color: #000000;
+  color: #ff9e9e;
+  border: 2px solid #ff9e9e;
+}
+
+html.high-contrast .profile-popover__feedback--success {
+  background-color: #000000;
+  color: #7dff9b;
+  border: 2px solid #7dff9b;
 }
 
 .profile-popover__footer {

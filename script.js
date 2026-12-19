@@ -277,7 +277,21 @@
       profileUpdateError: "Não foi possível salvar as alterações do perfil.",
       errDateRangeOrder: "A data final deve ser igual ou posterior à data inicial.",
       errEditReserve: "Não foi possível atualizar a reserva.",
-      toastEditReserveSuccess: "Reserva atualizada com sucesso: {lab} ({time})."
+      toastEditReserveSuccess: "Reserva atualizada com sucesso: {lab} ({time}).",
+      profilePasswordSectionTitle: "Alterar senha",
+      profileCurrentPasswordLabel: "Senha atual",
+      profileCurrentPasswordPlaceholder: "Digite sua senha atual",
+      profileNewPasswordLabel: "Nova senha",
+      profileNewPasswordPlaceholder: "Mínimo de 6 caracteres",
+      profileConfirmPasswordLabel: "Confirmar nova senha",
+      profileConfirmPasswordPlaceholder: "Repita a nova senha",
+      profileSavePassword: "Salvar nova senha",
+      profilePasswordRequired: "Preencha a senha atual, a nova senha e a confirmação.",
+      profilePasswordMinLength: "A nova senha deve ter pelo menos 6 caracteres.",
+      profilePasswordMismatch: "A nova senha e a confirmação não coincidem.",
+      profilePasswordSuccess: "Senha alterada com sucesso!",
+      profilePasswordWrongCurrent: "A senha atual está incorreta.",
+      profilePasswordError: "Não foi possível alterar a senha."
     },
     en: {
       pageTitle: "IFPI — Campus Angical | Laboratory Schedule Reservation System",
@@ -496,7 +510,21 @@
       profileUpdateError: "Could not save profile changes.",
       errDateRangeOrder: "End date must be equal to or after start date.",
       errEditReserve: "Could not update the reservation.",
-      toastEditReserveSuccess: "Reservation updated successfully: {lab} ({time})."
+      toastEditReserveSuccess: "Reservation updated successfully: {lab} ({time}).",
+      profilePasswordSectionTitle: "Change password",
+      profileCurrentPasswordLabel: "Current password",
+      profileCurrentPasswordPlaceholder: "Enter your current password",
+      profileNewPasswordLabel: "New password",
+      profileNewPasswordPlaceholder: "At least 6 characters",
+      profileConfirmPasswordLabel: "Confirm new password",
+      profileConfirmPasswordPlaceholder: "Repeat new password",
+      profileSavePassword: "Save new password",
+      profilePasswordRequired: "Fill in current password, new password, and confirmation.",
+      profilePasswordMinLength: "New password must be at least 6 characters long.",
+      profilePasswordMismatch: "New password and confirmation do not match.",
+      profilePasswordSuccess: "Password changed successfully!",
+      profilePasswordWrongCurrent: "Current password is incorrect.",
+      profilePasswordError: "Could not change password."
     }
   };
 
@@ -648,6 +676,12 @@
     labelChangePhoto: document.getElementById("label-change-photo"),
     labelProfileName: document.getElementById("label-profile-name"),
     btnSaveProfileName: document.getElementById("btn-save-profile-name"),
+    formProfilePassword: document.getElementById("form-profile-password"),
+    inputCurrentPassword: document.getElementById("input-current-password"),
+    inputNewPassword: document.getElementById("input-new-password"),
+    inputConfirmPassword: document.getElementById("input-confirm-password"),
+    profilePasswordFeedback: document.getElementById("profile-password-feedback"),
+    btnSavePassword: document.getElementById("btn-save-password"),
     labelBtnLogout: document.getElementById("label-btn-logout"),
     shiftTablist: document.getElementById("shift-tablist"),
     shiftTabButtons: document.querySelectorAll("[data-shift-tab]"),
@@ -2341,9 +2375,33 @@
     return Boolean(dom.profilePopover && !dom.profilePopover.hidden);
   }
 
+  function setProfilePasswordFeedback(message, isSuccess) {
+    if (!dom.profilePasswordFeedback) return;
+    dom.profilePasswordFeedback.classList.remove(
+      "profile-popover__feedback--error",
+      "profile-popover__feedback--success"
+    );
+    if (!message) {
+      dom.profilePasswordFeedback.textContent = "";
+      dom.profilePasswordFeedback.hidden = true;
+      return;
+    }
+    dom.profilePasswordFeedback.textContent = message;
+    dom.profilePasswordFeedback.classList.add(
+      isSuccess ? "profile-popover__feedback--success" : "profile-popover__feedback--error"
+    );
+    dom.profilePasswordFeedback.hidden = false;
+  }
+
+  function resetProfilePasswordForm() {
+    if (dom.formProfilePassword) dom.formProfilePassword.reset();
+    setProfilePasswordFeedback("", false);
+  }
+
   function openProfilePopover() {
     if (!dom.profilePopover || !dom.btnProfileMenu) return;
     syncUserProfileUI();
+    resetProfilePasswordForm();
     dom.profilePopover.hidden = false;
     dom.btnProfileMenu.setAttribute("aria-expanded", "true");
     if (dom.inputProfileName) {
@@ -2356,6 +2414,7 @@
     if (dom.profilePopover.hidden) return;
     dom.profilePopover.hidden = true;
     dom.btnProfileMenu.setAttribute("aria-expanded", "false");
+    resetProfilePasswordForm();
     if (restoreFocus) {
       dom.btnProfileMenu.focus();
     }
@@ -2758,6 +2817,77 @@
           showToast(err.message || t("profileUpdateError"), "neutral");
         } finally {
           isRequestInFlight = false;
+        }
+      });
+    }
+
+    if (dom.formProfilePassword) {
+      dom.formProfilePassword.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!currentUser || isRequestInFlight) return;
+
+        const senhaAtual = dom.inputCurrentPassword ? dom.inputCurrentPassword.value : "";
+        const novaSenha = dom.inputNewPassword ? dom.inputNewPassword.value : "";
+        const confirmarSenha = dom.inputConfirmPassword ? dom.inputConfirmPassword.value : "";
+
+        if (!senhaAtual || !novaSenha || !confirmarSenha) {
+          setProfilePasswordFeedback(t("profilePasswordRequired"), false);
+          if (!senhaAtual && dom.inputCurrentPassword) dom.inputCurrentPassword.focus();
+          else if (!novaSenha && dom.inputNewPassword) dom.inputNewPassword.focus();
+          else if (dom.inputConfirmPassword) dom.inputConfirmPassword.focus();
+          return;
+        }
+
+        if (novaSenha.length < 6) {
+          setProfilePasswordFeedback(t("profilePasswordMinLength"), false);
+          if (dom.inputNewPassword) dom.inputNewPassword.focus();
+          return;
+        }
+
+        if (novaSenha !== confirmarSenha) {
+          setProfilePasswordFeedback(t("profilePasswordMismatch"), false);
+          if (dom.inputConfirmPassword) dom.inputConfirmPassword.focus();
+          return;
+        }
+
+        isRequestInFlight = true;
+        if (dom.btnSavePassword) dom.btnSavePassword.disabled = true;
+        setProfilePasswordFeedback("", false);
+
+        try {
+          const response = await fetch(AUTH_API_URL + "/senha", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: currentUser.id,
+              email: currentUser.email,
+              senhaAtual: senhaAtual,
+              novaSenha: novaSenha
+            })
+          });
+          const payload = await response.json().catch(function () {
+            return {};
+          });
+
+          if (response.status === 401) {
+            setProfilePasswordFeedback(t("profilePasswordWrongCurrent"), false);
+            if (dom.inputCurrentPassword) dom.inputCurrentPassword.focus();
+            return;
+          }
+
+          if (!response.ok) {
+            setProfilePasswordFeedback(payload.error || t("profilePasswordError"), false);
+            return;
+          }
+
+          dom.formProfilePassword.reset();
+          setProfilePasswordFeedback(t("profilePasswordSuccess"), true);
+          showToast(t("profilePasswordSuccess"));
+        } catch (_err) {
+          setProfilePasswordFeedback(t("errNetwork"), false);
+        } finally {
+          isRequestInFlight = false;
+          if (dom.btnSavePassword) dom.btnSavePassword.disabled = false;
         }
       });
     }
