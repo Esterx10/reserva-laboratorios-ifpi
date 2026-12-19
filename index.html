@@ -13,85 +13,102 @@
 <body class="not-logged">
   <a href="#conteudo-principal" class="skip-link">Ir para o conteúdo principal</a>
 
-  <!-- Tela de Login / Cadastro em Split-Screen -->
+  <!-- Tela de Login / Cadastro Clean & Elegante -->
   <section id="tela-login" class="login-screen" aria-labelledby="titulo-login">
     <div class="login-shell">
-      <!-- Lado Esquerdo: Marca e Destaque Visual -->
+      <!-- Lado Esquerdo: Identidade Institucional Minimalista -->
       <div class="login-hero">
-        <div class="login-hero__dots" aria-hidden="true">
-          <span></span><span></span><span></span>
-          <span></span><span></span><span></span>
-          <span></span><span></span><span></span>
-        </div>
-
         <div class="login-hero__brand">
-          <div class="brand-logo" aria-hidden="true">
-            <svg width="28" height="36" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
-              <circle cx="6" cy="6" r="5" fill="#ef4444" />
-              <rect x="13" y="1" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="25" y="1" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="1" y="13" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="13" y="13" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="1" y="25" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="13" y="25" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="25" y="25" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="1" y="37" width="10" height="10" rx="2" fill="#ffffff" />
-              <rect x="13" y="37" width="10" height="10" rx="2" fill="#ffffff" />
+          <span class="login-hero__logo" aria-hidden="true">
+            <svg width="24" height="32" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+              <circle cx="6" cy="6" r="5" fill="#f87171" />
+              <rect x="13" y="1" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="25" y="1" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="1" y="13" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="13" y="13" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="1" y="25" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="13" y="25" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="25" y="25" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="1" y="37" width="10" height="10" rx="2" fill="#f8fafc" />
+              <rect x="13" y="37" width="10" height="10" rx="2" fill="#f8fafc" />
             </svg>
+          </span>
+          <div class="login-hero__brand-text">
+            <span class="login-hero__inst">IFPI — Campus Angical</span>
+            <span class="login-hero__sys">Reserva de Laboratórios</span>
           </div>
-          <span>IFPI — Campus Angical</span>
         </div>
 
         <div class="login-hero__content">
-          <h2>Organize suas aulas práticas sem complicação.</h2>
+          <h2>Gestão simples para os laboratórios.</h2>
           <p>
-            Consulte a disponibilidade dos laboratórios, solicite reservas por turno
-            e acompanhe confirmações em tempo real (07:00 às 22:00).
+            Consulte horários disponíveis, solicite reservas por turno e acompanhe autorizações em um só lugar.
           </p>
         </div>
 
-        <div class="login-hero__footer">
-          <span class="hero-pill">Manhã • Tarde • Noite</span>
-          <span class="hero-pill">Acesso Professor &amp; Coordenador</span>
+        <div class="login-hero__meta">
+          <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <span>Horário de atendimento: 07:00 às 22:00</span>
         </div>
       </div>
 
-      <!-- Lado Direito: Formulário -->
+      <!-- Lado Direito: Formulário Limpo -->
       <div class="login-panel">
         <div class="login-card">
-          <div class="login-card__header">
-            <h1 id="titulo-login" class="login-card__title">Acesse sua conta</h1>
-            <p class="login-card__subtitle">Entre com seu e-mail institucional ou crie uma conta.</p>
-          </div>
+          <header class="login-card__header">
+            <h1 id="titulo-login" class="login-card__title">Acesso ao sistema</h1>
+            <p class="login-card__subtitle">Use seu e-mail institucional para continuar.</p>
+          </header>
 
           <div class="auth-tabs" role="tablist" aria-label="Tipo de acesso">
             <button type="button" id="tab-auth-login" class="auth-tab" role="tab" aria-selected="true">
               Entrar
             </button>
             <button type="button" id="tab-auth-register" class="auth-tab" role="tab" aria-selected="false">
-              Criar Conta
+              Criar conta
             </button>
           </div>
 
           <form id="form-auth" class="login-form" novalidate>
             <div id="auth-field-nome" class="form-group" hidden>
-              <label for="input-auth-nome" class="form-label">Nome Completo *</label>
-              <input type="text" id="input-auth-nome" class="form-input" placeholder="Ex.: Prof. Maria Souza">
+              <label for="input-auth-nome" class="form-label">Nome completo</label>
+              <div class="input-with-icon">
+                <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <input type="text" id="input-auth-nome" class="form-input" autocomplete="name" placeholder="Ex.: Prof. Maria Souza">
+              </div>
             </div>
 
             <div class="form-group">
-              <label for="input-auth-email" class="form-label">E-mail *</label>
-              <input type="email" id="input-auth-email" class="form-input" required placeholder="seu.email@ifpi.edu.br">
+              <label for="input-auth-email" class="form-label">E-mail</label>
+              <div class="input-with-icon">
+                <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+                <input type="email" id="input-auth-email" class="form-input" autocomplete="email" required placeholder="nome@ifpi.edu.br">
+              </div>
             </div>
 
             <div class="form-group">
-              <label for="input-auth-senha" class="form-label">Senha *</label>
-              <input type="password" id="input-auth-senha" class="form-input" required placeholder="Digite sua senha">
+              <label for="input-auth-senha" class="form-label">Senha</label>
+              <div class="input-with-icon">
+                <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <input type="password" id="input-auth-senha" class="form-input" autocomplete="current-password" required placeholder="Sua senha">
+              </div>
             </div>
 
             <div id="auth-field-perfil" class="form-group" hidden>
-              <label for="input-auth-perfil" class="form-label">Perfil de Acesso *</label>
-              <select id="input-auth-perfil" class="form-input">
+              <label for="input-auth-perfil" class="form-label">Perfil</label>
+              <select id="input-auth-perfil" class="form-input form-select">
                 <option value="professor">Professor</option>
                 <option value="coordenador">Coordenador</option>
               </select>
