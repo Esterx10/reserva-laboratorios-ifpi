@@ -3293,3 +3293,104 @@ html.high-contrast .btn-role-toggle:hover:not(:disabled) {
   background-color: #ffff00;
   color: #000000;
 }
+
+/* Link Esqueci minha senha? na tela de login */
+.forgot-password-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.45rem;
+}
+
+.forgot-password-row[hidden] {
+  display: none;
+}
+
+.forgot-password-link {
+  padding: 0.35rem 0.2rem;
+  min-height: 2.25rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #166534;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.forgot-password-link:hover {
+  color: #103b2c;
+}
+
+.forgot-password-link:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+html.high-contrast .forgot-password-link {
+  color: #ffff00;
+}
+
+/* Caixa informativa de recuperação de senha */
+.forgot-help-box {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--status-avail-border);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.forgot-help-box p {
+  margin: 0;
+}
+
+html.high-contrast .forgot-help-box {
+  background-color: #000000;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+
+/* Botão Redefinir senha na lista de usuários */
+.btn-reset-password {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.btn-reset-password:hover {
+  background-color: var(--border-default);
+  border-color: var(--text-secondary);
+}
+
+.btn-reset-password:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+html.high-contrast .btn-reset-password {
+  background-color: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+html.high-contrast .btn-reset-password:hover {
+  background-color: #ffffff;
+  color: #000000;
+}

@@ -291,7 +291,27 @@
       profilePasswordMismatch: "A nova senha e a confirmação não coincidem.",
       profilePasswordSuccess: "Senha alterada com sucesso!",
       profilePasswordWrongCurrent: "A senha atual está incorreta.",
-      profilePasswordError: "Não foi possível alterar a senha."
+      profilePasswordError: "Não foi possível alterar a senha.",
+      forgotPasswordLink: "Esqueci minha senha?",
+      forgotModalTitle: "Recuperação de Senha",
+      forgotModalDesc: "Por segurança, a redefinição de senha é realizada pela coordenação do campus.",
+      forgotModalCloseAria: "Fechar janela de recuperação de senha",
+      forgotModalInstructions: "Entre em contato com o Coordenador de Laboratórios (IFPI — Campus Angical) e informe seu e-mail institucional para que uma nova senha temporária seja definida. Após acessar o sistema, você poderá alterá-la no menu Perfil.",
+      forgotEmailLabel: "Seu e-mail institucional",
+      forgotSubmitBtn: "Ver orientações",
+      forgotEmailGuidanceWithEmail: "Solicite ao Coordenador de Laboratórios a redefinição de senha para o e-mail {email}. Após a redefinição, acesse com a senha temporária e altere-a no menu Perfil.",
+      forgotEmailGuidanceNoEmail: "Procure o Coordenador de Laboratórios do campus informando seu nome e e-mail institucional cadastrado para receber uma senha temporária.",
+      usersResetPassBtn: "Redefinir senha",
+      resetPassModalTitle: "Redefinir Senha do Usuário",
+      resetPassModalDesc: "Defina uma senha temporária para que o usuário volte a acessar o sistema.",
+      resetPassModalCloseAria: "Fechar janela de redefinição de senha",
+      resetPassContextAria: "Usuário selecionado para redefinição",
+      resetPassUserLabel: "Usuário",
+      resetPassFieldLabel: "Nova senha temporária",
+      resetPassSubmitBtn: "Redefinir senha",
+      resetPassErrMin: "Informe uma senha temporária com pelo menos 6 caracteres.",
+      resetPassError: "Não foi possível redefinir a senha do usuário.",
+      resetPassSuccessToast: "Senha temporária redefinida para {name}."
     },
     en: {
       pageTitle: "IFPI — Campus Angical | Laboratory Schedule Reservation System",
@@ -524,7 +544,27 @@
       profilePasswordMismatch: "New password and confirmation do not match.",
       profilePasswordSuccess: "Password changed successfully!",
       profilePasswordWrongCurrent: "Current password is incorrect.",
-      profilePasswordError: "Could not change password."
+      profilePasswordError: "Could not change password.",
+      forgotPasswordLink: "Forgot my password?",
+      forgotModalTitle: "Password Recovery",
+      forgotModalDesc: "For security, password resets are handled by campus coordination.",
+      forgotModalCloseAria: "Close password recovery dialog",
+      forgotModalInstructions: "Please contact the Laboratory Coordinator (IFPI — Campus Angical) and provide your institutional email so a temporary password can be set. Once signed in, you can change it in the Profile menu.",
+      forgotEmailLabel: "Your institutional email",
+      forgotSubmitBtn: "View instructions",
+      forgotEmailGuidanceWithEmail: "Ask the Laboratory Coordinator to reset the password for {email}. After the reset, sign in with the temporary password and update it in the Profile menu.",
+      forgotEmailGuidanceNoEmail: "Contact the campus Laboratory Coordinator with your name and registered institutional email to receive a temporary password.",
+      usersResetPassBtn: "Reset password",
+      resetPassModalTitle: "Reset User Password",
+      resetPassModalDesc: "Set a temporary password so the user can sign in again.",
+      resetPassModalCloseAria: "Close password reset dialog",
+      resetPassContextAria: "User selected for password reset",
+      resetPassUserLabel: "User",
+      resetPassFieldLabel: "New temporary password",
+      resetPassSubmitBtn: "Reset password",
+      resetPassErrMin: "Enter a temporary password with at least 6 characters.",
+      resetPassError: "Could not reset the user's password.",
+      resetPassSuccessToast: "Temporary password reset for {name}."
     }
   };
 
@@ -695,6 +735,22 @@
     inputAuthNome: document.getElementById("input-auth-nome"),
     inputAuthEmail: document.getElementById("input-auth-email"),
     inputAuthSenha: document.getElementById("input-auth-senha"),
+    forgotPasswordRow: document.getElementById("forgot-password-row"),
+    btnForgotPassword: document.getElementById("btn-forgot-password"),
+    forgotDialog: document.getElementById("modal-esqueci-senha"),
+    btnCloseForgotModal: document.getElementById("btn-fechar-esqueci-senha"),
+    btnCancelForgotModal: document.getElementById("btn-cancelar-esqueci-senha"),
+    forgotForm: document.getElementById("form-esqueci-senha"),
+    inputForgotEmail: document.getElementById("input-forgot-email"),
+    forgotFeedback: document.getElementById("forgot-feedback"),
+    resetPassDialog: document.getElementById("modal-resetar-senha"),
+    btnCloseResetPass: document.getElementById("btn-fechar-resetar-senha"),
+    btnCancelResetPass: document.getElementById("btn-cancelar-resetar-senha"),
+    resetUserName: document.getElementById("reset-user-name"),
+    resetUserEmail: document.getElementById("reset-user-email"),
+    resetPassForm: document.getElementById("form-resetar-senha"),
+    inputResetNewPassword: document.getElementById("input-reset-new-password"),
+    errorResetNewPassword: document.getElementById("erro-reset-new-password"),
     errorAuth: document.getElementById("erro-auth"),
     btnSubmitAuth: document.getElementById("btn-submit-auth")
   };
@@ -2575,7 +2631,18 @@
         }
       });
 
+      const resetPassBtn = document.createElement("button");
+      resetPassBtn.type = "button";
+      resetPassBtn.className = "btn-reset-password";
+      resetPassBtn.textContent = t("usersResetPassBtn");
+      resetPassBtn.addEventListener("click", function () {
+        if (typeof window.__openResetUserPasswordModal === "function") {
+          window.__openResetUserPasswordModal(u, resetPassBtn);
+        }
+      });
+
       actionsWrap.appendChild(toggleBtn);
+      actionsWrap.appendChild(resetPassBtn);
       row.appendChild(info);
       row.appendChild(actionsWrap);
       dom.usersListContainer.appendChild(row);
@@ -3253,6 +3320,167 @@
       });
     }
 
+    // Modal de Redefinição de Senha pelo Coordenador
+    let pendingResetPassUser = null;
+    let lastResetPassTrigger = null;
+
+    function closeResetPassModal(restoreFocus) {
+      if (dom.resetPassDialog && dom.resetPassDialog.open) {
+        dom.resetPassDialog.close();
+      }
+      if (dom.resetPassForm) dom.resetPassForm.reset();
+      if (dom.inputResetNewPassword && dom.errorResetNewPassword) {
+        setFieldError(dom.inputResetNewPassword, dom.errorResetNewPassword, "");
+      }
+      pendingResetPassUser = null;
+      if (restoreFocus && lastResetPassTrigger && document.body.contains(lastResetPassTrigger)) {
+        lastResetPassTrigger.focus();
+      }
+      if (restoreFocus) lastResetPassTrigger = null;
+    }
+
+    window.__openResetUserPasswordModal = function (targetUser, triggerEl) {
+      if (!dom.resetPassDialog || activeProfile !== "coordenador" || !targetUser) return;
+      pendingResetPassUser = targetUser;
+      lastResetPassTrigger = triggerEl || null;
+      if (dom.resetUserName) dom.resetUserName.textContent = targetUser.nome || t("userFallbackName");
+      if (dom.resetUserEmail) dom.resetUserEmail.textContent = targetUser.email || "—";
+      if (dom.resetPassForm) dom.resetPassForm.reset();
+      if (dom.inputResetNewPassword && dom.errorResetNewPassword) {
+        setFieldError(dom.inputResetNewPassword, dom.errorResetNewPassword, "");
+      }
+      dom.resetPassDialog.showModal();
+      if (dom.inputResetNewPassword) dom.inputResetNewPassword.focus();
+    };
+
+    if (dom.resetPassDialog && dom.resetPassForm) {
+      dom.btnCloseResetPass.addEventListener("click", function () {
+        closeResetPassModal(true);
+      });
+      dom.btnCancelResetPass.addEventListener("click", function () {
+        closeResetPassModal(true);
+      });
+      dom.resetPassDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        closeResetPassModal(true);
+      });
+      dom.resetPassDialog.addEventListener("click", function (event) {
+        if (event.target === dom.resetPassDialog) closeResetPassModal(true);
+      });
+      if (dom.inputResetNewPassword) {
+        dom.inputResetNewPassword.addEventListener("input", function () {
+          if (dom.inputResetNewPassword.value.length >= 6) {
+            setFieldError(dom.inputResetNewPassword, dom.errorResetNewPassword, "");
+          }
+        });
+      }
+
+      dom.resetPassForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!pendingResetPassUser || isRequestInFlight || activeProfile !== "coordenador") return;
+
+        const novaSenha = dom.inputResetNewPassword ? dom.inputResetNewPassword.value : "";
+        if (!novaSenha || novaSenha.length < 6) {
+          setFieldError(dom.inputResetNewPassword, dom.errorResetNewPassword, t("resetPassErrMin"));
+          if (dom.inputResetNewPassword) dom.inputResetNewPassword.focus();
+          return;
+        }
+        setFieldError(dom.inputResetNewPassword, dom.errorResetNewPassword, "");
+
+        const targetUser = pendingResetPassUser;
+        isRequestInFlight = true;
+        try {
+          const response = await fetch(
+            USERS_API_URL + "/" + encodeURIComponent(targetUser.id) + "/resetar-senha",
+            {
+              method: "PATCH",
+              headers: buildAuthHeaders(true),
+              body: JSON.stringify({ novaSenha: novaSenha })
+            }
+          );
+          const payload = await response.json().catch(function () {
+            return {};
+          });
+          if (!response.ok) {
+            setFieldError(
+              dom.inputResetNewPassword,
+              dom.errorResetNewPassword,
+              payload.error || t("resetPassError")
+            );
+            return;
+          }
+          closeResetPassModal(true);
+          showToast(t("resetPassSuccessToast", { name: targetUser.nome || targetUser.email }));
+        } catch (_err) {
+          setFieldError(dom.inputResetNewPassword, dom.errorResetNewPassword, t("errApiConnection"));
+        } finally {
+          isRequestInFlight = false;
+        }
+      });
+    }
+
+    // Modal Esqueci minha senha? (Tela de Login)
+    function setForgotFeedback(message) {
+      if (!dom.forgotFeedback) return;
+      dom.forgotFeedback.classList.remove("profile-popover__feedback--error", "profile-popover__feedback--success");
+      if (!message) {
+        dom.forgotFeedback.textContent = "";
+        dom.forgotFeedback.hidden = true;
+        return;
+      }
+      dom.forgotFeedback.textContent = message;
+      dom.forgotFeedback.classList.add("profile-popover__feedback--success");
+      dom.forgotFeedback.hidden = false;
+    }
+
+    function closeForgotModal(restoreFocus) {
+      if (dom.forgotDialog && dom.forgotDialog.open) {
+        dom.forgotDialog.close();
+      }
+      setForgotFeedback("");
+      if (restoreFocus && dom.btnForgotPassword) {
+        dom.btnForgotPassword.focus();
+      }
+    }
+
+    if (dom.btnForgotPassword && dom.forgotDialog) {
+      dom.btnForgotPassword.addEventListener("click", function () {
+        setForgotFeedback("");
+        if (dom.inputForgotEmail) {
+          dom.inputForgotEmail.value =
+            dom.inputAuthEmail && dom.inputAuthEmail.value.trim()
+              ? dom.inputAuthEmail.value.trim()
+              : "";
+        }
+        dom.forgotDialog.showModal();
+        if (dom.inputForgotEmail) dom.inputForgotEmail.focus();
+      });
+      dom.btnCloseForgotModal.addEventListener("click", function () {
+        closeForgotModal(true);
+      });
+      dom.btnCancelForgotModal.addEventListener("click", function () {
+        closeForgotModal(true);
+      });
+      dom.forgotDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        closeForgotModal(true);
+      });
+      dom.forgotDialog.addEventListener("click", function (event) {
+        if (event.target === dom.forgotDialog) closeForgotModal(true);
+      });
+      if (dom.forgotForm) {
+        dom.forgotForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          const emailVal = dom.inputForgotEmail ? dom.inputForgotEmail.value.trim() : "";
+          setForgotFeedback(
+            emailVal
+              ? t("forgotEmailGuidanceWithEmail", { email: emailVal })
+              : t("forgotEmailGuidanceNoEmail")
+          );
+        });
+      }
+    }
+
     // Autenticação: Tela de Login e Cadastro
     function setAuthMode(mode) {
       authMode = mode === "register" ? "register" : "login";
@@ -3260,6 +3488,7 @@
       if (dom.tabAuthLogin) dom.tabAuthLogin.setAttribute("aria-selected", String(!isRegister));
       if (dom.tabAuthRegister) dom.tabAuthRegister.setAttribute("aria-selected", String(isRegister));
       if (dom.authFieldNome) dom.authFieldNome.hidden = !isRegister;
+      if (dom.forgotPasswordRow) dom.forgotPasswordRow.hidden = isRegister;
       if (dom.btnSubmitAuth) {
         dom.btnSubmitAuth.textContent = isRegister ? t("authBtnRegister") : t("authBtnLogin");
       }

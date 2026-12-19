@@ -882,6 +882,55 @@ app.patch("/api/usuarios/:id/perfil", async (req, res) => {
   }
 });
 
+// PATCH /api/usuarios/:id/resetar-senha - Coordenador define nova senha temporária (hash scrypt)
+app.patch("/api/usuarios/:id/resetar-senha", async (req, res) => {
+  const requestUser = readRequestUser(req);
+  if (requestUser.perfil !== "coordenador") {
+    return res.status(403).json({
+      error: "Acesso negado: apenas coordenadores podem redefinir senhas de usuários."
+    });
+  }
+
+  try {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ error: "Identificador de usuário inválido." });
+    }
+
+    const rawNovaSenha = typeof req.body?.novaSenha === "string" ? req.body.novaSenha : "";
+    if (!rawNovaSenha || rawNovaSenha.length < 6) {
+      return res.status(400).json({
+        error: "Informe uma nova senha temporária com pelo menos 6 caracteres."
+      });
+    }
+
+    const [rows] = await pool.query(
+      "SELECT id, nome, email FROM usuarios WHERE id = ? LIMIT 1",
+      [targetId]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Usuário não encontrado." });
+    }
+
+    const targetUser = rows[0];
+    const senhaHash = hashPassword(rawNovaSenha);
+    await pool.query("UPDATE usuarios SET senha = ? WHERE id = ?", [
+      senhaHash,
+      targetId
+    ]);
+
+    return res.json({
+      id: targetUser.id,
+      nome: targetUser.nome,
+      email: targetUser.email,
+      message: "Senha redefinida com sucesso."
+    });
+  } catch (error) {
+    console.error("Erro ao redefinir senha do usuário:", error);
+    return res.status(500).json({ error: "Erro interno ao redefinir senha do usuário." });
+  }
+});
+
 // POST /api/auth/cadastro - Cadastra novo usuário sempre com perfil 'professor'
 app.post("/api/auth/cadastro", async (req, res) => {
   try {
