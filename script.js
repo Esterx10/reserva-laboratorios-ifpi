@@ -2,6 +2,7 @@
   "use strict";
 
   const API_BASE_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/reservas";
+  const LABS_API_URL = "https://reserva-laboratorios-ifpi.onrender.com/api/laboratorios";
 
   const STORAGE_KEYS = {
     profile: "lab_active_profile_v1",
@@ -21,17 +22,31 @@
       id: "manha",
       title: "Turno da Manhã (07:00 às 12:20)",
       slots: [
-        { id: "slot-1", time: "07:00 - 08:40", period: "1º Horário - Manhã" },
-        { id: "slot-2", time: "08:50 - 10:30", period: "2º Horário - Manhã" },
-        { id: "slot-3", time: "10:40 - 12:20", period: "3º Horário - Manhã" }
+        { id: "slot-1", time: "07:00 - 08:00", period: "1º Horário - Manhã" },
+        { id: "slot-2", time: "08:00 - 09:00", period: "2º Horário - Manhã" },
+        { id: "slot-3", time: "09:00 - 10:00", period: "3º Horário - Manhã" },
+        { id: "slot-4", time: "10:20 - 11:20", period: "4º Horário - Manhã" },
+        { id: "slot-5", time: "11:20 - 12:20", period: "5º Horário - Manhã" }
       ]
     },
     {
       id: "tarde",
-      title: "Turno da Tarde (13:30 às 17:20)",
+      title: "Turno da Tarde (13:00 às 17:20)",
       slots: [
-        { id: "slot-4", time: "13:30 - 15:10", period: "1º Horário - Tarde" },
-        { id: "slot-5", time: "15:20 - 17:20", period: "2º Horário - Tarde" }
+        { id: "slot-6", time: "13:00 - 14:00", period: "6º Horário - Tarde" },
+        { id: "slot-7", time: "14:00 - 15:00", period: "7º Horário - Tarde" },
+        { id: "slot-8", time: "15:20 - 16:20", period: "8º Horário - Tarde" },
+        { id: "slot-9", time: "16:20 - 17:20", period: "9º Horário - Tarde" }
+      ]
+    },
+    {
+      id: "noite",
+      title: "Turno da Noite (18:00 às 22:00)",
+      slots: [
+        { id: "slot-10", time: "18:00 - 19:00", period: "10º Horário - Noite" },
+        { id: "slot-11", time: "19:00 - 20:00", period: "11º Horário - Noite" },
+        { id: "slot-12", time: "20:00 - 21:00", period: "12º Horário - Noite" },
+        { id: "slot-13", time: "21:00 - 22:00", period: "13º Horário - Noite" }
       ]
     }
   ];
@@ -62,6 +77,13 @@
   const dom = {
     html: document.documentElement,
     tablist: document.getElementById("lab-tablist"),
+    btnNewLab: document.getElementById("btn-novo-lab"),
+    newLabDialog: document.getElementById("modal-novo-lab"),
+    newLabForm: document.getElementById("form-novo-lab"),
+    inputLabName: document.getElementById("input-nome-lab"),
+    errorLabName: document.getElementById("erro-nome-lab"),
+    btnCloseNewLab: document.getElementById("btn-fechar-novo-lab"),
+    btnCancelNewLab: document.getElementById("btn-cancelar-novo-lab"),
     schedulePanel: document.getElementById("painel-agenda"),
     scheduleTitle: document.getElementById("titulo-agenda"),
     scheduleDate: document.getElementById("data-agenda"),
@@ -86,6 +108,8 @@
     inputProfessor: document.getElementById("input-professor"),
     inputSubject: document.getElementById("input-disciplina"),
     inputActivity: document.getElementById("input-atividade"),
+    multiSlotGroup: document.getElementById("multi-slot-group"),
+    multiSlotList: document.getElementById("multi-slot-list"),
     errorProfessor: document.getElementById("erro-professor"),
     errorSubject: document.getElementById("erro-disciplina"),
     btnCloseModal: document.getElementById("btn-fechar-modal"),
@@ -502,6 +526,10 @@
 
       svg.appendChild(sun);
       svg.appendChild(rays);
+    } else if (shiftId === "noite") {
+      const moon = document.createElementNS(SVG_NS, "path");
+      moon.setAttribute("d", "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z");
+      svg.appendChild(moon);
     } else {
       const clock = document.createElementNS(SVG_NS, "circle");
       clock.setAttribute("cx", "12");
@@ -1068,6 +1096,47 @@
     dom.reserveForm.reset();
     clearModalValidation();
 
+    // Popula seleção múltipla com os outros horários livres do mesmo turno
+    if (dom.multiSlotGroup && dom.multiSlotList) {
+      dom.multiSlotList.innerHTML = "";
+      const shift = SHIFTS.find(function (s) {
+        return s.slots.some(function (sl) {
+          return sl.id === timeDef.id;
+        });
+      });
+      const extraSlots = shift
+        ? shift.slots.filter(function (sl) {
+            if (sl.id === timeDef.id) return false;
+            const found = lab.slots.find(function (item) {
+              return item.slotId === sl.id;
+            });
+            return found && found.status === "Disponível";
+          })
+        : [];
+
+      if (extraSlots.length > 0) {
+        extraSlots.forEach(function (sl) {
+          const label = document.createElement("label");
+          label.className = "multi-slot-option";
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.value = sl.id;
+          cb.className = "multi-slot-checkbox";
+
+          const text = document.createElement("span");
+          text.textContent = sl.time + " (" + sl.period + ")";
+
+          label.appendChild(cb);
+          label.appendChild(text);
+          dom.multiSlotList.appendChild(label);
+        });
+        dom.multiSlotGroup.hidden = false;
+      } else {
+        dom.multiSlotGroup.hidden = true;
+      }
+    }
+
     if (typeof dom.reserveDialog.showModal === "function") {
       dom.reserveDialog.showModal();
     } else {
@@ -1210,23 +1279,43 @@
     const reservedSlotId = pendingReservation.slotId;
     const reservedSlotTime = pendingReservation.slotTime;
 
+    const extraSlotIds = dom.multiSlotList
+      ? Array.from(
+          dom.multiSlotList.querySelectorAll(".multi-slot-checkbox:checked")
+        ).map(function (cb) {
+          return cb.value;
+        })
+      : [];
+    const allSlotIds = [reservedSlotId].concat(extraSlotIds);
+
     isRequestInFlight = true;
     try {
-      const result = await tryRegisterReservation(
-        reservedLabId,
-        reservedSlotId,
-        professorValue,
-        subjectValue,
-        activityValue
-      );
+      let okCount = 0;
+      let lastError = null;
 
-      if (!result.ok) {
-        closeReserveModal(false);
-        lastFocusedTrigger = null;
-        await loadScheduleFromApi();
-        renderSchedule();
+      for (let i = 0; i < allSlotIds.length; i += 1) {
+        const res = await tryRegisterReservation(
+          reservedLabId,
+          allSlotIds[i],
+          professorValue,
+          subjectValue,
+          activityValue
+        );
+        if (res.ok) {
+          okCount += 1;
+        } else {
+          lastError = res;
+        }
+      }
 
-        if (result.reason === "conflict") {
+      closeReserveModal(false);
+      lastFocusedTrigger = null;
+      await loadScheduleFromApi();
+      renderSchedule();
+      focusUpdatedSlotCard(reservedSlotId);
+
+      if (lastError && okCount === 0) {
+        if (lastError.reason === "conflict") {
           showConflictAlert(
             "Horário bloqueado pelo servidor (HTTP 409): " +
               reservedLabName +
@@ -1237,7 +1326,7 @@
           );
         } else {
           showAlertBanner(
-            result.message || "Não foi possível registrar a reserva.",
+            lastError.message || "Não foi possível registrar a reserva.",
             "",
             true
           );
@@ -1246,23 +1335,25 @@
       }
 
       hideConflictAlert();
-      closeReserveModal(false);
-      lastFocusedTrigger = null;
-
-      await loadScheduleFromApi();
-      renderSchedule();
-      focusUpdatedSlotCard(reservedSlotId);
-
       showToast(
-        "Solicitação registrada: " +
-          reservedLabName +
-          " (" +
-          reservedSlotTime +
-          ") — " +
-          subjectValue +
-          ", " +
-          professorValue +
-          ". Estado: Pendente de Autorização."
+        okCount === 1
+          ? "Solicitação registrada: " +
+              reservedLabName +
+              " (" +
+              reservedSlotTime +
+              ") — " +
+              subjectValue +
+              ", " +
+              professorValue +
+              ". Estado: Pendente de Autorização."
+          : okCount +
+              " solicitações registradas no " +
+              reservedLabName +
+              " — " +
+              subjectValue +
+              ", " +
+              professorValue +
+              ". Estado: Pendente de Autorização."
       );
     } finally {
       isRequestInFlight = false;
@@ -1475,6 +1566,9 @@
       "aria-pressed",
       String(activeProfile === "coordenador")
     );
+    if (dom.btnNewLab) {
+      dom.btnNewLab.hidden = activeProfile !== "coordenador";
+    }
     writeStorage(STORAGE_KEYS.profile, activeProfile);
 
     if (shouldRender) {
@@ -1484,7 +1578,7 @@
     if (shouldAnnounce) {
       announce(
         activeProfile === "coordenador"
-          ? "Perfil alterado para Coordenador. Botões Autorizar e Recusar exibidos nos horários pendentes de autorização."
+          ? "Perfil alterado para Coordenador. Botões Autorizar, Recusar e Novo Laboratório habilitados."
           : "Perfil alterado para Professor."
       );
     }
@@ -1621,6 +1715,73 @@
         closeCancelModal(true);
       }
     });
+
+    // Modal de Novo Laboratório (Coordenador)
+    function closeNewLabModal() {
+      if (dom.newLabDialog && dom.newLabDialog.open) {
+        dom.newLabDialog.close();
+      }
+      if (dom.newLabForm) dom.newLabForm.reset();
+      if (dom.errorLabName) setFieldError(dom.inputLabName, dom.errorLabName, "");
+    }
+
+    if (dom.btnNewLab && dom.newLabDialog) {
+      dom.btnNewLab.addEventListener("click", function () {
+        dom.newLabDialog.showModal();
+        dom.inputLabName.focus();
+      });
+      dom.btnCloseNewLab.addEventListener("click", closeNewLabModal);
+      dom.btnCancelNewLab.addEventListener("click", closeNewLabModal);
+      dom.newLabDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        closeNewLabModal();
+      });
+      dom.newLabDialog.addEventListener("click", function (event) {
+        if (event.target === dom.newLabDialog) {
+          closeNewLabModal();
+        }
+      });
+
+      dom.newLabForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const nome = dom.inputLabName.value.trim();
+        if (!nome) {
+          setFieldError(dom.inputLabName, dom.errorLabName, "Informe o nome do laboratório.");
+          dom.inputLabName.focus();
+          return;
+        }
+        setFieldError(dom.inputLabName, dom.errorLabName, "");
+
+        try {
+          const response = await fetch(LABS_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nome: nome })
+          });
+          const payload = await response.json().catch(function () {
+            return {};
+          });
+          if (!response.ok) {
+            setFieldError(
+              dom.inputLabName,
+              dom.errorLabName,
+              payload.error || "Erro ao salvar laboratório."
+            );
+            return;
+          }
+          closeNewLabModal();
+          await loadScheduleFromApi();
+          if (payload.codigo) {
+            activeLabId = payload.codigo;
+          }
+          renderLabTabs();
+          renderSchedule();
+          showToast('Laboratório "' + nome + '" adicionado com sucesso!');
+        } catch (_err) {
+          setFieldError(dom.inputLabName, dom.errorLabName, "Erro de conexão com a API.");
+        }
+      });
+    }
 
     dom.statusFilterButtons.forEach(function (btn) {
       btn.addEventListener("click", function () {

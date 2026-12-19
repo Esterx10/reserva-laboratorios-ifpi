@@ -22,7 +22,11 @@ const pool = mysql.createPool({
   dateStrings: true
 });
 
-const VALID_SLOTS = new Set(["slot-1", "slot-2", "slot-3", "slot-4", "slot-5"]);
+const VALID_SLOTS = [
+  "slot-1", "slot-2", "slot-3", "slot-4", "slot-5",
+  "slot-6", "slot-7", "slot-8", "slot-9",
+  "slot-10", "slot-11", "slot-12", "slot-13"
+];
 
 function getLocalDateString() {
   return new Date().toLocaleDateString("en-CA", {
@@ -256,6 +260,37 @@ app.delete("/api/reservas/:id", async (req, res) => {
   } catch (error) {
     console.error("Erro ao excluir reserva:", error);
     return res.status(500).json({ error: "Erro interno ao excluir reserva." });
+  }
+});
+app.post("/api/laboratorios", async (req, res) => {
+  try {
+    const nome = (req.body.nome || "").trim();
+    if (!nome) {
+      return res.status(400).json({ error: "Informe o nome do laboratório." });
+    }
+
+    const codigo =
+      (req.body.codigo || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, "-") || "lab-" + Date.now();
+
+    const [result] = await pool.query(
+      "INSERT INTO laboratorios (nome, codigo) VALUES (?, ?)",
+      [nome, codigo]
+    );
+
+    return res.status(201).json({
+      id: result.insertId,
+      nome,
+      codigo
+    });
+  } catch (err) {
+    if (err.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ error: "Já existe um laboratório com esse código." });
+    }
+    console.error("Erro ao criar laboratório:", err);
+    return res.status(500).json({ error: "Erro ao cadastrar laboratório." });
   }
 });
 

@@ -1662,3 +1662,58 @@ html.high-contrast .week-day-btn[aria-pressed="true"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Botão + Novo Laboratório (só Coordenador) */
+.btn-new-lab {
+  padding: 0.5rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: #111827;
+  border: 1px solid #111827;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-new-lab:hover {
+  opacity: 0.9;
+}
+
+/* Seleção múltipla de horários no modal */
+.multi-slot-group {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.multi-slot-group__title {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.multi-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.multi-slot-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+html.high-contrast .btn-new-lab {
+  background-color: #ffff00;
+  color: #000000;
+  border: 2px solid #ffff00;
+}
