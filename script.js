@@ -64,6 +64,7 @@
   let labsData = [];
   let activeLabId = "lab-1";
   let activeProfile = "professor";
+  let currentUser = null;
   let activeStatusFilter = "todos";
   let selectedDate = getTodayDateString();
   let currentFontScale = FONT_LIMITS.defaultScale;
@@ -79,13 +80,20 @@
   const dom = {
     html: document.documentElement,
     tablist: document.getElementById("lab-tablist"),
+    labAdminActions: document.getElementById("lab-admin-actions"),
     btnNewLab: document.getElementById("btn-novo-lab"),
+    btnDeleteLab: document.getElementById("btn-excluir-lab"),
     newLabDialog: document.getElementById("modal-novo-lab"),
     newLabForm: document.getElementById("form-novo-lab"),
     inputLabName: document.getElementById("input-nome-lab"),
     errorLabName: document.getElementById("erro-nome-lab"),
     btnCloseNewLab: document.getElementById("btn-fechar-novo-lab"),
     btnCancelNewLab: document.getElementById("btn-cancelar-novo-lab"),
+    deleteLabDialog: document.getElementById("modal-excluir-lab"),
+    deleteLabName: document.getElementById("delete-lab-nome"),
+    btnCloseDeleteLab: document.getElementById("btn-fechar-excluir-lab"),
+    btnKeepLab: document.getElementById("btn-manter-lab"),
+    btnConfirmDeleteLab: document.getElementById("btn-confirmar-exclusao-lab"),
     schedulePanel: document.getElementById("painel-agenda"),
     scheduleTitle: document.getElementById("titulo-agenda"),
     scheduleDate: document.getElementById("data-agenda"),
@@ -680,6 +688,38 @@
     announce(formatLabSummaryAnnouncement(summary));
   }
 
+  function normalizePersonName(value) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+  }
+
+  function isOwnReservation(entry) {
+    if (!currentUser || !currentUser.nome || !entry || !entry.professor) {
+      return false;
+    }
+    return normalizePersonName(entry.professor) === normalizePersonName(currentUser.nome);
+  }
+
+  function buildAuthHeaders(includeContentType) {
+    const headers = {};
+    if (includeContentType) {
+      headers["Content-Type"] = "application/json";
+    }
+    if (currentUser && currentUser.perfil) {
+      headers["x-user-perfil"] = currentUser.perfil;
+    } else {
+      headers["x-user-perfil"] = activeProfile;
+    }
+    if (currentUser && currentUser.nome) {
+      headers["x-user-nome"] = encodeURIComponent(currentUser.nome);
+    }
+    return headers;
+  }
+
   function getStatusMeta(status) {
     if (status === "Disponível") {
       return {
@@ -792,6 +832,7 @@
       li.appendChild(details);
     }
 
+    let hasActionButtons = false;
     const actions = document.createElement("div");
     actions.className = "slot-card__actions";
 
@@ -811,6 +852,7 @@
         openReserveModal(lab, timeDef, reserveBtn);
       });
       actions.appendChild(reserveBtn);
+      hasActionButtons = true;
     } else if (
       entry.status === "Pendente de Autorização" &&
       activeProfile === "coordenador"
@@ -843,7 +885,8 @@
       coordGroup.appendChild(authorizeBtn);
       coordGroup.appendChild(rejectBtn);
       actions.appendChild(coordGroup);
-    } else {
+      hasActionButtons = true;
+    } else if (activeProfile === "coordenador" || isOwnReservation(entry)) {
       const cancelBtn = document.createElement("button");
       cancelBtn.type = "button";
       cancelBtn.className = "btn-cancel-reserve";
@@ -855,9 +898,12 @@
         openCancelModal(lab, timeDef, entry, cancelBtn);
       });
       actions.appendChild(cancelBtn);
+      hasActionButtons = true;
     }
 
-    li.appendChild(actions);
+    if (hasActionButtons) {
+      li.appendChild(actions);
+    }
     return li;
   }
 
@@ -869,6 +915,10 @@
 
     dom.schedulePanel.setAttribute("aria-labelledby", "tab-" + activeLab.id);
     dom.scheduleTitle.textContent = activeLab.name + " — Grade Horária Diária";
+    if (dom.btnDeleteLab) {
+      dom.btnDeleteLab.setAttribute("aria-label", "Excluir " + activeLab.name);
+      dom.btnDeleteLab.disabled = !activeLab.dbId || labsData.length === 0;
+    }
 
     if (dom.scheduleDate) {
       dom.scheduleDate.textContent = parseIsoDateLocal(selectedDate).toLocaleDateString(
@@ -1004,6 +1054,9 @@
     dom.modalLabName.textContent = lab.name;
     dom.modalSlotTime.textContent = timeDef.time + " (" + timeDef.period + ")";
     dom.reserveForm.reset();
+    if (currentUser && currentUser.nome && activeProfile === "professor") {
+      dom.inputProfessor.value = currentUser.nome;
+    }
     clearModalValidation();
 
     if (dom.multiSlotGroup && dom.multiSlotList) {
@@ -1245,7 +1298,12 @@
 
   async function deleteReservationById(reservaId) {
     const response = await fetch(API_BASE_URL + "/" + encodeURIComponent(reservaId), {
-      method: "DELETE"
+      method: "DELETE",
+      headers: buildAuthHeaders(true),
+      body: JSON.stringify({
+        perfil: currentUser && currentUser.perfil ? currentUser.perfil : activeProfile,
+        nome: currentUser && currentUser.nome ? currentUser.nome : ""
+      })
     });
     if (!response.ok) {
       const payload = await response.json().catch(function () {
@@ -1346,8 +1404,15 @@
 
   function applyProfile(profile, shouldRender) {
     activeProfile = profile === "coordenador" ? "coordenador" : "professor";
+    const isCoordinator = activeProfile === "coordenador";
+    if (dom.labAdminActions) {
+      dom.labAdminActions.hidden = !isCoordinator;
+    }
     if (dom.btnNewLab) {
-      dom.btnNewLab.hidden = activeProfile !== "coordenador";
+      dom.btnNewLab.hidden = !isCoordinator;
+    }
+    if (dom.btnDeleteLab) {
+      dom.btnDeleteLab.hidden = !isCoordinator;
     }
     writeStorage(STORAGE_KEYS.profile, activeProfile);
 
@@ -1355,6 +1420,7 @@
   }
 
   function showAppForUser(user) {
+    currentUser = user || null;
     document.body.classList.remove("not-logged");
     applyProfile(user.perfil, true);
     if (dom.userBadge) {
@@ -1364,6 +1430,7 @@
   }
 
   function showLoginScreen() {
+    currentUser = null;
     document.body.classList.add("not-logged");
     if (dom.errorAuth) dom.errorAuth.textContent = "";
     if (dom.authForm) dom.authForm.reset();
@@ -1526,6 +1593,99 @@
           showToast('Laboratório "' + nome + '" adicionado com sucesso!');
         } catch (_err) {
           setFieldError(dom.inputLabName, dom.errorLabName, "Erro de conexão com a API.");
+        }
+      });
+    }
+
+    // Modal de Exclusão de Laboratório (Coordenador)
+    let pendingDeleteLab = null;
+
+    function closeDeleteLabModal(restoreFocus) {
+      if (dom.deleteLabDialog && dom.deleteLabDialog.open) {
+        dom.deleteLabDialog.close();
+      }
+      pendingDeleteLab = null;
+      if (restoreFocus && dom.btnDeleteLab && !dom.btnDeleteLab.hidden) {
+        dom.btnDeleteLab.focus();
+      }
+    }
+
+    if (dom.btnDeleteLab && dom.deleteLabDialog) {
+      dom.btnDeleteLab.addEventListener("click", function () {
+        if (activeProfile !== "coordenador") return;
+        const activeLab = labsData.find(function (lab) {
+          return lab.id === activeLabId;
+        });
+        if (!activeLab || !activeLab.dbId) return;
+
+        pendingDeleteLab = activeLab;
+        if (dom.deleteLabName) {
+          dom.deleteLabName.textContent = activeLab.name;
+        }
+        dom.deleteLabDialog.showModal();
+        if (dom.btnKeepLab) dom.btnKeepLab.focus();
+      });
+
+      dom.btnCloseDeleteLab.addEventListener("click", function () {
+        closeDeleteLabModal(true);
+      });
+      dom.btnKeepLab.addEventListener("click", function () {
+        closeDeleteLabModal(true);
+      });
+      dom.deleteLabDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        closeDeleteLabModal(true);
+      });
+      dom.deleteLabDialog.addEventListener("click", function (event) {
+        if (event.target === dom.deleteLabDialog) closeDeleteLabModal(true);
+      });
+
+      dom.btnConfirmDeleteLab.addEventListener("click", async function () {
+        if (!pendingDeleteLab || isRequestInFlight || activeProfile !== "coordenador") return;
+        const labToDelete = pendingDeleteLab;
+        isRequestInFlight = true;
+        try {
+          const response = await fetch(
+            LABS_API_URL + "/" + encodeURIComponent(labToDelete.dbId),
+            {
+              method: "DELETE",
+              headers: buildAuthHeaders(true),
+              body: JSON.stringify({
+                perfil: currentUser && currentUser.perfil ? currentUser.perfil : activeProfile
+              })
+            }
+          );
+          const payload = await response.json().catch(function () {
+            return {};
+          });
+          if (!response.ok) {
+            closeDeleteLabModal(true);
+            showAlertBanner(
+              "Não foi possível excluir o laboratório.",
+              payload.error || "",
+              true
+            );
+            return;
+          }
+
+          closeDeleteLabModal(false);
+          hideConflictAlert();
+          await loadScheduleFromApi();
+          if (labsData.length > 0 && !labsData.some(function (l) { return l.id === activeLabId; })) {
+            activeLabId = labsData[0].id;
+          }
+          renderLabTabs();
+          renderSchedule();
+          showToast('Laboratório "' + labToDelete.name + '" excluído com sucesso.', "neutral");
+        } catch (_err) {
+          closeDeleteLabModal(true);
+          showAlertBanner(
+            "Não foi possível excluir o laboratório.",
+            "Erro de conexão com a API.",
+            true
+          );
+        } finally {
+          isRequestInFlight = false;
         }
       });
     }

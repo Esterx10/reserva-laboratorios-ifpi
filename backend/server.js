@@ -39,6 +39,34 @@ function isValidDateString(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
+function normalizePersonName(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function readRequestUser(req) {
+  const rawPerfil = req.body?.perfil || req.headers["x-user-perfil"] || "";
+  const rawNomeHeader = req.headers["x-user-nome"];
+  let decodedHeaderName = "";
+  if (typeof rawNomeHeader === "string" && rawNomeHeader) {
+    try {
+      decodedHeaderName = decodeURIComponent(rawNomeHeader);
+    } catch (_err) {
+      decodedHeaderName = rawNomeHeader;
+    }
+  }
+  const rawNome = req.body?.nome || decodedHeaderName || "";
+
+  return {
+    perfil: String(rawPerfil).trim().toLowerCase(),
+    nome: String(rawNome).trim()
+  };
+}
+
 function hashPassword(plainPassword) {
   const salt = crypto.randomBytes(8).toString("hex");
   const derived = crypto.scryptSync(plainPassword, salt, 32).toString("hex");
@@ -260,12 +288,40 @@ app.patch("/api/reservas/:id/aprovar", async (req, res) => {
   }
 });
 
-// DELETE /api/reservas/:id - Cancela reserva ou recusa solicitação pendente
+// DELETE /api/reservas/:id - Cancela reserva (dono ou coordenador) ou recusa solicitação
 app.delete("/api/reservas/:id", async (req, res) => {
   try {
     const reservaId = Number(req.params.id);
     if (!Number.isInteger(reservaId) || reservaId <= 0) {
       return res.status(400).json({ error: "Identificador de reserva inválido." });
+    }
+
+    const [existing] = await pool.query(
+      "SELECT id, professor, status FROM reservas WHERE id = ? LIMIT 1",
+      [reservaId]
+    );
+
+    if (existing.length === 0) {
+      return res.status(404).json({ error: "Reserva não encontrada." });
+    }
+
+    const requestUser = readRequestUser(req);
+    if (requestUser.perfil !== "coordenador") {
+      if (requestUser.perfil !== "professor") {
+        return res.status(403).json({
+          error: "Permissão negada para cancelar esta reserva."
+        });
+      }
+
+      const isOwner =
+        Boolean(requestUser.nome) &&
+        normalizePersonName(existing[0].professor) === normalizePersonName(requestUser.nome);
+
+      if (!isOwner) {
+        return res.status(403).json({
+          error: "Acesso negado: você só pode cancelar suas próprias reservas."
+        });
+      }
     }
 
     const [result] = await pool.query("DELETE FROM reservas WHERE id = ?", [
@@ -316,6 +372,57 @@ app.post("/api/laboratorios", async (req, res) => {
     }
     console.error("Erro ao criar laboratório:", err);
     return res.status(500).json({ error: "Erro ao cadastrar laboratório." });
+  }
+});
+
+// DELETE /api/laboratorios/:id - Exclui laboratório e reservas vinculadas (apenas Coordenador)
+app.delete("/api/laboratorios/:id", async (req, res) => {
+  const requestUser = readRequestUser(req);
+  if (requestUser.perfil !== "coordenador") {
+    return res.status(403).json({
+      error: "Acesso negado: apenas coordenadores podem excluir laboratórios."
+    });
+  }
+
+  let connection;
+  try {
+    const labId = await resolveLabId(req.params.id);
+    if (!labId) {
+      return res.status(400).json({ error: "Identificador de laboratório inválido." });
+    }
+
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [existing] = await connection.query(
+      "SELECT id, nome FROM laboratorios WHERE id = ? LIMIT 1",
+      [labId]
+    );
+
+    if (existing.length === 0) {
+      await connection.rollback();
+      return res.status(404).json({ error: "Laboratório não encontrado." });
+    }
+
+    await connection.query("DELETE FROM reservas WHERE laboratorio_id = ?", [labId]);
+    await connection.query("DELETE FROM laboratorios WHERE id = ?", [labId]);
+
+    await connection.commit();
+    return res.json({
+      message: "Laboratório excluído com sucesso.",
+      id: labId,
+      nome: existing[0].nome
+    });
+  } catch (error) {
+    if (connection) {
+      await connection.rollback();
+    }
+    console.error("Erro ao excluir laboratório:", error);
+    return res.status(500).json({ error: "Erro interno ao excluir laboratório." });
+  } finally {
+    if (connection) {
+      connection.release();
+    }
   }
 });
 

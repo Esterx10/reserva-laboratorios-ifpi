@@ -1663,14 +1663,27 @@ html.high-contrast .week-day-btn[aria-pressed="true"] {
   }
 }
 
-/* Botão + Novo Laboratório (integrado às abas, só Coordenador) */
+/* Ações administrativas de laboratórios (integrado às abas, só Coordenador) */
+.lab-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+.lab-admin-actions[hidden],
+.btn-new-lab[hidden],
+.btn-delete-lab[hidden] {
+  display: none;
+}
+
 .btn-new-lab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   min-height: 2.75rem;
-  margin-top: 0.75rem;
   padding: 0.6rem 1.1rem;
   font-family: inherit;
   font-size: 0.875rem;
@@ -1692,6 +1705,36 @@ html.high-contrast .week-day-btn[aria-pressed="true"] {
 
 .btn-new-lab:focus-visible {
   outline: 3px solid #166534;
+  outline-offset: 2px;
+}
+
+.btn-delete-lab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #991b1b;
+  background-color: #ffffff;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-delete-lab:hover {
+  background-color: #fef2f2;
+  border-color: #ef4444;
+  color: #7f1d1d;
+}
+
+.btn-delete-lab:focus-visible {
+  outline: 3px solid #b91c1c;
   outline-offset: 2px;
 }
 
@@ -1771,6 +1814,19 @@ html.high-contrast .btn-new-lab:focus-visible {
   background-color: #ffff00;
   color: #000000;
   border-style: solid;
+  outline: 3px solid #ffffff;
+}
+
+html.high-contrast .btn-delete-lab {
+  background-color: #000000;
+  color: #ff9e9e;
+  border: 2px solid #ff9e9e;
+}
+
+html.high-contrast .btn-delete-lab:hover,
+html.high-contrast .btn-delete-lab:focus-visible {
+  background-color: #ff9e9e;
+  color: #000000;
   outline: 3px solid #ffffff;
 }
 
